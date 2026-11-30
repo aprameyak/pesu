@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { logoutUser } from "@/lib/actions";
+import { ThemePicker } from "@/components/ThemePicker";
 
 export default async function ProgressPage() {
   const session = await auth();
@@ -77,6 +78,9 @@ export default async function ProgressPage() {
           </li>
         ))}
       </ul>
+
+      <h2 className="mt-8 font-display text-lg font-semibold">Theme</h2>
+      <ThemePicker />
 
       <form
         className="mt-10"

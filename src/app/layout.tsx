@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Sora, Nunito_Sans, Noto_Sans_Tamil } from "next/font/google";
 import "./globals.css";
+import { themeScript } from "@/lib/theme";
 
 const sora = Sora({
   variable: "--font-display",
@@ -37,7 +38,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       className={`${sora.variable} ${nunito.variable} ${notoTamil.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col bg-atmosphere text-ink">{children}</body>
     </html>
   );

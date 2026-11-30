@@ -16,6 +16,33 @@
   --foreground: #1c1917;
 }
 
+html[data-theme="lagoon"] {
+  --mango: #0e7490;
+  --mango-deep: #0b5f75;
+  --surface: #f3fafc;
+  --surface-2: #e4f3f8;
+  --border: #d1e5ec;
+  --background: #f3fafc;
+}
+
+html[data-theme="indigo"] {
+  --mango: #4f46e5;
+  --mango-deep: #3730a3;
+  --surface: #f7f7ff;
+  --surface-2: #ecebff;
+  --border: #dcdcf3;
+  --background: #f7f7ff;
+}
+
+html[data-theme="plum"] {
+  --mango: #a21caf;
+  --mango-deep: #86198f;
+  --surface: #fdf7fe;
+  --surface-2: #f8e9fb;
+  --border: #ecd8f0;
+  --background: #fdf7fe;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -104,7 +131,7 @@ body {
 
 .btn-secondary:hover {
   border-color: var(--mango);
-  background: rgba(232, 93, 4, 0.04);
+  background: color-mix(in srgb, var(--mango) 4%, transparent);
 }
 
 .input-field {
@@ -119,6 +146,6 @@ body {
 }
 
 .input-field:focus {
-  outline: 2px solid rgba(232, 93, 4, 0.35);
+  outline: 2px solid color-mix(in srgb, var(--mango) 35%, transparent);
   border-color: var(--mango);
 }
