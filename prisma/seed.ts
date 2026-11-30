@@ -1,6 +1,7 @@
 import { hash } from "bcryptjs";
 import { prisma } from "../src/lib/db";
 import { isAdminEmail } from "../src/lib/auth";
+import { seedContent } from "./seed-content";
 
 type ExType =
   | "intro"
@@ -144,15 +145,15 @@ async function main() {
 
   const unitDefs = [
     { slug: "survival", title: "Survival Tamil", description: "Greetings, yes/no, thanks, and the phrases you need on day one.", stage: 1, order: 0, published: true, status: "published" },
-    { slug: "people", title: "People & Family", description: "I, you, he, she, we, they — and family words in real sentences.", stage: 2, order: 1, published: false, status: "draft" },
-    { slug: "patterns", title: "Basic Sentence Patterns", description: "Reusable structures you can remix.", stage: 3, order: 2, published: false, status: "draft" },
-    { slug: "questions", title: "Questions", description: "What, where, who, why, when, how — conversationally.", stage: 4, order: 3, published: false, status: "draft" },
-    { slug: "food", title: "Food", description: "Hungry, thirsty, want, like, and mealtime talk.", stage: 5, order: 4, published: false, status: "draft" },
-    { slug: "home", title: "Home & Family", description: "Household conversations heritage learners hear every day.", stage: 6, order: 5, published: false, status: "draft" },
-    { slug: "daily", title: "Daily Life", description: "Work, school, going, coming, calling, sleeping.", stage: 7, order: 6, published: false, status: "draft" },
-    { slug: "descriptions", title: "Descriptions", description: "Size, quality, colors, numbers, quantities.", stage: 8, order: 7, published: false, status: "draft" },
-    { slug: "time", title: "Time", description: "Today, tomorrow, morning, later — scheduling talk.", stage: 9, order: 8, published: false, status: "draft" },
-    { slug: "conversations", title: "Real Conversations", description: "Full exchanges you can understand and reconstruct.", stage: 10, order: 9, published: false, status: "draft" },
+    { slug: "people", title: "People & Family", description: "I, you, he, she, we, they — and family words in real sentences.", stage: 2, order: 1, published: true, status: "published" },
+    { slug: "patterns", title: "Basic Sentence Patterns", description: "Reusable structures you can remix.", stage: 3, order: 2, published: true, status: "published" },
+    { slug: "questions", title: "Questions", description: "What, where, who, why, when, how — conversationally.", stage: 4, order: 3, published: true, status: "published" },
+    { slug: "food", title: "Food", description: "Hungry, thirsty, want, like, and mealtime talk.", stage: 5, order: 4, published: true, status: "published" },
+    { slug: "home", title: "Home & Family", description: "Household conversations heritage learners hear every day.", stage: 6, order: 5, published: true, status: "published" },
+    { slug: "daily", title: "Daily Life", description: "Work, school, going, coming, calling, sleeping.", stage: 7, order: 6, published: true, status: "published" },
+    { slug: "descriptions", title: "Descriptions", description: "Size, quality, colors, numbers, quantities.", stage: 8, order: 7, published: true, status: "published" },
+    { slug: "time", title: "Time", description: "Today, tomorrow, morning, later — scheduling talk.", stage: 9, order: 8, published: true, status: "published" },
+    { slug: "conversations", title: "Real Conversations", description: "Full exchanges you can understand and reconstruct.", stage: 10, order: 9, published: true, status: "published" },
   ];
 
   const units = [];
@@ -745,6 +746,8 @@ async function main() {
       });
     }
   }
+
+  await seedContent(course.id);
 
   const demo = await prisma.user.findUnique({ where: { email: "demo@pesu.app" } });
   if (demo) {
