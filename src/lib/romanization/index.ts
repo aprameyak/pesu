@@ -48,6 +48,8 @@ function expandCommonVariants(s: string): string[] {
   variants.add(s.replace(/th/g, "t"));
   variants.add(s.replace(/\bt(?![h])/g, "th"));
   variants.add(s.replace(/dh/g, "d"));
+  variants.add(s.replace(/th/g, "dh"));
+  variants.add(s.replace(/dh/g, "th"));
 
   variants.add(s.replace(/zh/g, "l"));
   variants.add(s.replace(/zh/g, "z"));
