@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Home, Map, BookOpen, BarChart3, RotateCcw } from "lucide-react";
+import { Home, Map, BookOpen, BarChart3, RotateCcw, Dumbbell } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -7,6 +7,7 @@ const NAV = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/learn", label: "Path", icon: Map },
   { href: "/review", label: "Review", icon: RotateCcw },
+  { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/vocabulary", label: "Words", icon: BookOpen },
   { href: "/progress", label: "Progress", icon: BarChart3 },
 ];
