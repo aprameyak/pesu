@@ -30,6 +30,8 @@ SARVAM_TTS_LANGUAGE=ta-IN
 
 No key: lessons work; generate audio later from Admin. Password reset has no email sender; in development the UI shows a local reset link.
 
+Practice (`/practice`) drills published words and phrases by meaning, with pick, reverse-pick and type modes. It does not change XP or the review queue. The Progress page lists weakest words and has a theme picker.
+
 Onboarding sets `tamilLevel` and may skip early Survival lessons for heritage speakers.
 
 ## License
