@@ -22,6 +22,23 @@ export default async function ProgressPage() {
   const mastered = await prisma.userConceptMastery.count({
     where: { userId: user.id, overall: { gte: 0.8 } },
   });
+  const wordStats = await prisma.userVocabularyMastery.findMany({
+    where: { userId: user.id, exposures: { gt: 0 } },
+    include: { vocabulary: true },
+  });
+  const tried = wordStats
+    .map((w) => {
+      const total = w.correctCount + w.incorrectCount;
+      return { ...w, total, accuracy: total ? w.correctCount / total : 0 };
+    })
+    .filter((w) => w.total > 0);
+  const totalRight = tried.reduce((sum, w) => sum + w.correctCount, 0);
+  const totalAnswered = tried.reduce((sum, w) => sum + w.total, 0);
+  const wordAccuracy = totalAnswered ? totalRight / totalAnswered : 0;
+  const weakestWords = tried
+    .filter((w) => w.incorrectCount > 0)
+    .sort((a, b) => a.accuracy - b.accuracy || b.incorrectCount - a.incorrectCount)
+    .slice(0, 6);
   const achievements = await prisma.userAchievement.findMany({
     where: { userId: user.id },
     include: { achievement: true },
@@ -48,6 +65,11 @@ export default async function ProgressPage() {
         <Tile label="Streak" value={`${user.currentStreak} days`} />
         <Tile label="Listening" value={`${Math.round(avgListening * 100)}%`} />
         <Tile label="Romanized" value={`${Math.round(avgRecognize * 100)}%`} />
+        <Tile label="Words tried" value={String(tried.length)} />
+        <Tile
+          label="Word accuracy"
+          value={totalAnswered ? `${Math.round(wordAccuracy * 100)}%` : "-"}
+        />
       </div>
 
       <h2 className="mt-8 font-display text-lg font-semibold">Weak concepts</h2>
@@ -64,6 +86,31 @@ export default async function ProgressPage() {
         {concepts.every((c) => c.overall >= 0.7) && (
           <li className="text-sm text-ink-muted">No weak concepts yet — keep going.</li>
         )}
+      </ul>
+
+      <h2 className="mt-8 font-display text-lg font-semibold">Weakest words</h2>
+      <ul className="mt-3 flex flex-col gap-2">
+        {weakestWords.length === 0 && (
+          <li className="text-sm text-ink-muted">
+            {tried.length === 0
+              ? "Answer a few questions to see which words need work."
+              : "No missed words yet."}
+          </li>
+        )}
+        {weakestWords.map((w) => (
+          <li
+            key={w.id}
+            className="flex items-center justify-between gap-3 rounded-xl border border-border bg-white/60 px-3 py-2 text-sm"
+          >
+            <span>
+              <span className="font-medium">{w.vocabulary.romanized}</span>
+              <span className="text-ink-faint"> · {w.vocabulary.english}</span>
+            </span>
+            <span className="shrink-0 text-ink-muted">
+              {Math.round(w.accuracy * 100)}% · {w.correctCount}/{w.total}
+            </span>
+          </li>
+        ))}
       </ul>
 
       <h2 className="mt-8 font-display text-lg font-semibold">Achievements</h2>
