@@ -82,7 +82,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("neenga", "Neenga", "நீங்க", "You (polite)", "pronouns", { formal: "Neengal", formalScript: "நீங்கள்" }),
           w("avan", "Avan", "அவன்", "He", "pronouns"),
           w("aval", "Aval", "அவள்", "She", "pronouns"),
-          w("avanga", "Avanga", "அவங்க", "They", "pronouns", { notes: "Also used for one respected person." }),
+          w("avanga", "Avanga", "அவங்க", "They", "pronouns", { notes: "Also used for one respected person, he or she." }),
           w("naanga", "Naanga", "நாங்க", "We (not including you)", "pronouns"),
           w("naama", "Naama", "நாம", "We (including you)", "pronouns"),
         ],
@@ -254,7 +254,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         phrases: [
           p("Enakkup puriyala.", "எனக்குப் புரியல.", "I don't understand."),
           p("Inga vaanga.", "இங்க வாங்க.", "Come here."),
-          p("Naan varren.", "நான் வர்றேன்.", "I'm coming."),
+          p("Naan varen.", "நான் வரேன்.", "I'm coming."),
           p("Nallaa irunga.", "நல்லா இருங்க.", "Take care."),
           p("Naan Thamizh kathukkittu irukken.", "நான் தமிழ் கத்துக்கிட்டு இருக்கேன்.", "I am learning Tamil."),
           p("Enakku neram illa.", "எனக்கு நேரம் இல்ல.", "I don't have time."),
@@ -273,10 +273,9 @@ export const UNIT_CONTENT: UnitContent[] = [
           p("Naan naalaikku varen.", "நான் நாளைக்கு வரேன்.", "I will come tomorrow."),
           p("Polaam.", "போலாம்.", "Let's go."),
           p("Ungalukku enna venum?", "உங்களுக்கு என்ன வேணும்?", "What do you want?"),
-          p("Inga utkaarunga.", "இங்க உட்காருங்க.", "Please sit here."),
+          p("Inga ukkaarunga.", "இங்க உக்காருங்க.", "Please sit here."),
           p("Oru nimisham irunga.", "ஒரு நிமிஷம் இருங்க.", "Wait a minute."),
-          p("Konjam neram porunga.", "கொஞ்சம் நேரம் பொறுங்க.", "Please wait a moment."),
-        ],
+                  ],
       },
       {
         slug: "wishes",
@@ -284,7 +283,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Birthdays, congratulations and thank-yous.",
         words: [],
         phrases: [
-          p("Piranthanaal vaazhthukkal!", "பிறந்தநாள் வாழ்த்துக்கள்", "Happy birthday!"),
+          p("Piranthanaal vaazhthukkal!", "பிறந்தநாள் வாழ்த்துக்கள்!", "Happy birthday!"),
           p("Vaazhthukkal!", "வாழ்த்துக்கள்!", "Congratulations!"),
           p("Uthavi pannathukku romba nandri.", "உதவி பண்ணதுக்கு ரொம்ப நன்றி.", "Thank you for your help."),
           p("Naan romba santhoshamaa irukken.", "நான் ரொம்ப சந்தோஷமா இருக்கேன்.", "I am very happy."),
@@ -310,7 +309,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         phrases: [
           p("Ithu evvalavu?", "இது எவ்வளவு?", "How much is this?"),
           p("Ippo mani enna?", "இப்போ மணி என்ன?", "What time is it?", { literal: "Now hour what?" }),
-          p("Enna aachu?", "என்ன ஆச்சு?", "What happened?"),
+          p("Ennaachu?", "என்னாச்சு?", "What happened?"),
           p("Onnum illa.", "ஒண்ணும் இல்ல.", "It's nothing."),
           p("Naan onnu kekkalaamaa?", "நான் ஒண்ணு கேக்கலாமா?", "Can I ask something?"),
           p("Innaikku enna saappaadu?", "இன்னைக்கு என்ன சாப்பாடு?", "What's for food today?"),
@@ -336,7 +335,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         ],
         phrases: [
           p("Saappaadu romba nallaa irukku.", "சாப்பாடு ரொம்ப நல்லா இருக்கு.", "The food is very good."),
-          p("Neenga saappiteengalaa?", "நீங்க சாப்பிட்டீங்களா?", "Have you eaten?", { notes: "A common way to greet someone." }),
+          p("Neenga saappiteengalaa?", "நீங்க சாப்பிட்டீங்களா?", "Have you eaten?", { notes: "A caring question, often asked by elders and family around mealtimes." }),
         ],
       },
       {
@@ -543,8 +542,8 @@ export const UNIT_CONTENT: UnitContent[] = [
       },
       {
         slug: "clothes-gold",
-        title: "Clothes and gold",
-        description: "Shirt, saree and gold.",
+        title: "Clothes",
+        description: "Shirt and saree.",
         words: [
           w("sattai", "Sattai", "சட்டை", "Shirt", "home"),
           w("selai", "Selai", "சேலை", "Saree", "home"),
@@ -564,9 +563,9 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("po", "Po", "போ", "Go", "verbs", { notes: "Polite: ponga." }),
           w("vaa", "Vaa", "வா", "Come", "verbs", { notes: "Polite: vaanga." }),
           w("paaru", "Paaru", "பாரு", "Look", "verbs", { notes: verbNote }),
-          w("sollu", "Sollu", "சொல்லு", "Say", "verbs", { notes: verbNote }),
+          w("sollu", "Sollu", "சொல்லு", "Say / tell", "verbs", { notes: verbNote }),
           w("kelu", "Kelu", "கேளு", "Ask", "verbs", { notes: verbNote }),
-          w("pesu", "Pesu", "பேசு", "Speak", "verbs", { notes: verbNote }),
+          w("pesu", "Pesu", "பேசு", "Speak / talk", "verbs", { notes: verbNote }),
         ],
         phrases: [
           p("Naalaikku paakkalaam.", "நாளைக்கு பாக்கலாம்.", "Let's see tomorrow.", { notes: "Often used to say see you tomorrow." }),
@@ -702,7 +701,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("ithayam", "Ithayam", "இதயம்", "Heart", "body"),
         ],
         phrases: [
-          p("Enakku vayiru valikkuthu.", "எனக்கு வயிறு வலிக்குது", "My stomach hurts."),
+          p("Enakku vayiru valikkuthu.", "எனக்கு வயிறு வலிக்குது.", "My stomach hurts."),
         ],
       },
       {
@@ -744,7 +743,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         words: [
           w("rayil", "Rayil", "ரயில்", "Train", "travel"),
           w("car", "Car", "கார்", "Car", "travel", { loan: true }),
-          w("bicycle", "Bicycle", "சைக்கிள்", "Bicycle", "travel", { loan: true }),
+          w("bicycle", "Cycle", "சைக்கிள்", "Bicycle", "travel", { loan: true }),
           w("saalai", "Saalai", "சாலை", "Road", "travel"),
           w("theru", "Theru", "தெரு", "Street", "travel"),
           w("rayilnilaiyam", "Rayil nilaiyam", "ரயில் நிலையம்", "Railway station", "travel"),
@@ -781,7 +780,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           p("Kadai moodi irukku.", "கடை மூடி இருக்கு.", "The shop is closed."),
           p("Naan kadaikkup poren.", "நான் கடைக்குப் போறேன்.", "I am going to the shop."),
           p("Vilai enna?", "விலை என்ன?", "What is the price?"),
-          p("Ithu romba vilai athigam.", "இது ரொம்ப விலை அதிகம்.", "It is too expensive."),
+          p("Ithu romba vilai athigam.", "இது ரொம்ப விலை அதிகம்.", "It is very expensive."),
           p("Ethana per irukkaanga?", "எத்தன பேர் இருக்காங்க?", "How many people are there?"),
         ],
       },
@@ -806,7 +805,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         words: [],
         phrases: [
           p("Naan inga vela paakkaren.", "நான் இங்க வேல பாக்கறேன்.", "I work here."),
-          p("Avanga samaichittu irukkaanga.", "அவங்க சமைச்சிட்டு இருக்காங்க.", "She is cooking."),
+          p("Avanga samaichittu irukkaanga.", "அவங்க சமைச்சிட்டு இருக்காங்க.", "She is cooking.", { notes: "Avanga can also mean they." }),
           p("Avaru thoongittu irukkaaru.", "அவரு தூங்கிட்டு இருக்காரு.", "He is sleeping."),
           p("Kuzhanthai vilaiyaadittu irukku.", "குழந்தை விளையாடிட்டு இருக்கு.", "The child is playing."),
           p("Naan oru puthagam padichittu irukken.", "நான் ஒரு புத்தகம் படிச்சிட்டு இருக்கேன்.", "I am reading a book."),
@@ -841,9 +840,9 @@ export const UNIT_CONTENT: UnitContent[] = [
         title: "Very, a little, a lot",
         description: "Words for degree and temperature.",
         words: [
-          w("romba", "Romba", "ரொம்ப", "Very", "descriptions", { formal: "Migavum", formalScript: "மிகவும்" }),
+          w("romba", "Romba", "ரொம்ப", "Very", "descriptions", { notes: "Also used to mean a lot.", formal: "Migavum", formalScript: "மிகவும்" }),
           w("konjam", "Konjam", "கொஞ்சம்", "A little", "descriptions"),
-          w("niraiya", "Niraiya", "நிறைய", "A lot", "descriptions"),
+          w("niraiya", "Niraiya", "நிறைய", "Plenty / many", "descriptions"),
           w("soodu", "Soodu", "சூடு", "Heat", "descriptions"),
           w("kulir", "Kulir", "குளிர்", "Cold", "descriptions"),
         ],
@@ -936,7 +935,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("naai", "Naai", "நாய்", "Dog", "animals"),
           w("poonai", "Poonai", "பூனை", "Cat", "animals"),
           w("paravai", "Paravai", "பறவை", "Bird", "animals"),
-          w("maadu", "Maadu", "மாடு", "Cow", "animals"),
+          w("maadu", "Maadu", "மாடு", "Cow / cattle", "animals"),
           w("yaanai", "Yaanai", "யானை", "Elephant", "animals"),
           w("kuthirai", "Kuthirai", "குதிரை", "Horse", "animals"),
         ],
@@ -945,7 +944,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "describing-more",
         title: "More describing words",
-        description: "Easy, tall, slowly and empty.",
+        description: "Easy, tall and slowly.",
         words: [
           w("sulabam", "Sulabam", "சுலபம்", "Easy", "descriptions"),
           w("uyaramaana", "Uyaramaana", "உயரமான", "Tall", "descriptions"),
@@ -956,7 +955,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "sky-and-land",
         title: "Sky and land",
-        description: "Moon, sun, star, forest and lake.",
+        description: "Star, forest, lake, stone and sand.",
         words: [
           w("natchathiram", "Natchathiram", "நட்சத்திரம்", "Star", "nature"),
           w("kaadu", "Kaadu", "காடு", "Forest", "nature"),
@@ -994,12 +993,12 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Monday to Sunday.",
         words: [
           w("thingal", "Thingal", "திங்கள்", "Monday", "days", { notes: "Often said as thingal kizhamai." }),
-          w("sevvaai", "Sevvaai", "செவ்வாய்", "Tuesday", "days"),
-          w("puthan", "Puthan", "புதன்", "Wednesday", "days"),
-          w("viyaazhan", "Viyaazhan", "வியாழன்", "Thursday", "days"),
-          w("velli", "Velli", "வெள்ளி", "Friday", "days"),
-          w("sani", "Sani", "சனி", "Saturday", "days"),
-          w("nyaayiru", "Nyaayiru", "ஞாயிறு", "Sunday", "days"),
+          w("sevvaai", "Sevvaai", "செவ்வாய்", "Tuesday", "days", { notes: "Often said as sevvaai kizhamai." }),
+          w("puthan", "Puthan", "புதன்", "Wednesday", "days", { notes: "Often said as puthan kizhamai." }),
+          w("viyaazhan", "Viyaazhan", "வியாழன்", "Thursday", "days", { notes: "Often said as viyaazhak kizhamai." }),
+          w("velli", "Velli", "வெள்ளி", "Friday", "days", { notes: "Often said as velli kizhamai." }),
+          w("sani", "Sani", "சனி", "Saturday", "days", { notes: "Often said as sani kizhamai." }),
+          w("nyaayiru", "Nyaayiru", "ஞாயிறு", "Sunday", "days", { notes: "Often said as nyaayiru kizhamai." }),
         ],
         phrases: [],
       },
@@ -1039,7 +1038,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         title: "How often",
         description: "Always, sometimes, soon and a minute.",
         words: [
-          w("eppavum", "Eppavum", "எப்பவும்", "Always", "time", { formal: "Eppodhum", formalScript: "எப்போதும்" }),
+          w("eppavum", "Eppavum", "எப்பவும்", "Always", "time", { formal: "Eppothum", formalScript: "எப்போதும்" }),
           w("silasamayam", "Sila samayam", "சில சமயம்", "Sometimes", "time"),
           w("seekkiram", "Seekkiram", "சீக்கிரம்", "Soon / quickly", "time"),
           w("nimisham", "Nimisham", "நிமிஷம்", "Minute", "time", { formal: "Nimidam", formalScript: "நிமிடம்" }),
@@ -1289,8 +1288,8 @@ export const UNIT_CONTENT: UnitContent[] = [
             { speaker: "Seller", romanized: "Ungalukku enna venum?", tamil: "உங்களுக்கு என்ன வேணும்?", english: "What would you like?" },
             { speaker: "You", romanized: "Oru tea kudunga.", tamil: "ஒரு டீ குடுங்க.", english: "One tea, please.", loan: true },
             { speaker: "Seller", romanized: "Ungalukku sarkkarai venumaa?", tamil: "உங்களுக்கு சர்க்கரை வேணுமா?", english: "Do you want sugar?" },
-            { speaker: "You", romanized: "Konjam sarkkarai kodunga.", tamil: "கொஞ்சம் சர்க்கரை கொடுங்க.", english: "A little sugar, please." },
-            { speaker: "Seller", romanized: "Ezhu roobaa.", tamil: "ஏழு ரூபா.", english: "Seven rupees." },
+            { speaker: "You", romanized: "Konjam sarkkarai kudunga.", tamil: "கொஞ்சம் சர்க்கரை குடுங்க.", english: "A little sugar, please." },
+            { speaker: "Seller", romanized: "Ezhu roopaai.", tamil: "ஏழு ரூபாய்.", english: "Seven rupees." },
             { speaker: "You", romanized: "Romba nandri.", tamil: "ரொம்ப நன்றி.", english: "Thank you very much." },
           ],
           replies: [

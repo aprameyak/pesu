@@ -187,11 +187,11 @@ async function main() {
     { key: "vocab:sari", romanized: "Sari", tamil: "சரி", english: "Okay / alright", pos: "particle", category: "basics" },
     { key: "vocab:enna", romanized: "Enna", tamil: "என்ன", english: "What", pos: "question", category: "questions" },
     { key: "vocab:yaar", romanized: "Yaar", tamil: "யார்", english: "Who", pos: "question", category: "questions" },
-    { key: "vocab:enga", romanized: "Enga", tamil: "எங்க", english: "Where", pos: "question", category: "questions", formal: "Engē", formalScript: "எங்கே" },
+    { key: "vocab:enga", romanized: "Enga", tamil: "எங்க", english: "Where", pos: "question", category: "questions", formal: "Enge", formalScript: "எங்கே" },
     { key: "vocab:theriyathu", romanized: "Theriyathu", tamil: "தெரியாது", english: "I don't know", pos: "phrase", category: "survival" },
     { key: "vocab:puriyuthu", romanized: "Puriyuthu", tamil: "புரியுது", english: "I understand", pos: "phrase", category: "survival", notes: "Spoken. Formal: purikirathu" },
     { key: "vocab:puriyala", romanized: "Puriyala", tamil: "புரியல", english: "I don't understand", pos: "phrase", category: "survival" },
-    { key: "vocab:thayavu", romanized: "Thayavu seidhu", tamil: "தயவு செய்து", english: "Please", pos: "phrase", category: "politeness" },
+    { key: "vocab:thayavu", romanized: "Thayavu seithu", tamil: "தயவு செய்து", english: "Please", pos: "phrase", category: "politeness", notes: "Formal and a little bookish. In everyday speech people add -unga to the verb." },
   ] as const;
 
   for (const v of vocabData) {
@@ -352,7 +352,7 @@ async function main() {
       promptRomanized: "Aama",
       promptTamil: "ஆமா",
       promptEnglish: "Yes",
-      promptText: "This is the natural spoken 'yes'. You'll hear it far more than formal āam.",
+      promptText: "This is the natural spoken 'yes'. You'll hear it far more than formal Aam.",
       ttsText: "ஆமா",
       formalNote: "Formal / written: Aam (ஆம்)",
       correctAnswers: ["continue"],
@@ -422,7 +422,7 @@ async function main() {
       promptEnglish: "No (formal written form shown as everyday speech)",
       promptText: "For casual conversation, which form fits better?",
       correctAnswers: ["Illa"],
-      options: ["Illa", "Illai is fine everywhere", "Aama", "Sari"],
+      options: ["Illa", "Illai is fine everywhere", "Illa is only used in writing", "Illai is rude"],
       explanation: "Illai is correct formally, but Illa is what people usually say.",
       formalNote: "Written: Illai · Spoken: Illa",
       conceptKeys: ["vocab:illa"],
@@ -438,7 +438,7 @@ async function main() {
       unitId: survival.id,
       slug: "please-polite",
       title: "Please & polite basics",
-      description: "Thayavu seidhu and putting politeness together.",
+      description: "Thayavu seithu and putting politeness together.",
       order: 2,
       xpReward: 20,
       estimatedMin: 4,
@@ -455,7 +455,7 @@ async function main() {
 
   const lesson3Exercises = [
     ex(0, "intro", {
-      promptRomanized: "Thayavu seidhu",
+      promptRomanized: "Thayavu seithu",
       promptTamil: "தயவு செய்து",
       promptEnglish: "Please",
       promptText: "A polite please. In casual family talk, intonation often does more work than this phrase — but it's useful.",
@@ -466,8 +466,8 @@ async function main() {
     ex(1, "build_sentence", {
       promptEnglish: "Please",
       promptText: "Build the phrase",
-      tokens: ["Thayavu", "seidhu", "Nandri", "Sari"],
-      correctAnswers: ["Thayavu seidhu"],
+      tokens: ["Thayavu", "seithu", "Nandri", "Sari"],
+      correctAnswers: ["Thayavu seithu"],
       conceptKeys: ["vocab:thayavu"],
     }),
     ex(2, "english_to_tamil", {
@@ -480,22 +480,19 @@ async function main() {
       promptText: "Match them",
       pairs: [
         { left: "Nandri", right: "Thank you" },
-        { left: "Thayavu seidhu", right: "Please" },
+        { left: "Thayavu seithu", right: "Please" },
         { left: "Sari", right: "Okay" },
       ],
       correctAnswers: ["matched"],
       conceptKeys: ["vocab:nandri", "vocab:thayavu", "vocab:sari"],
     }),
     ex(4, "conversation_response", {
-      promptRomanized: "Nandri!",
-      promptTamil: "நன்றி!",
-      promptEnglish: "Thank you!",
-      promptText: "Someone thanks you. A natural reply:",
-      ttsText: "நன்றி",
-      correctAnswers: ["Sari"],
-      options: ["Sari", "Theriyathu", "Puriyala", "Yaar"],
-      explanation: "Sari works like 'sure / you're welcome / okay' in this moment.",
-      conceptKeys: ["vocab:sari", "vocab:nandri"],
+      promptEnglish: "Someone helps you carry your bags.",
+      promptText: "What do you say to them?",
+      correctAnswers: ["Nandri"],
+      options: ["Nandri", "Theriyathu", "Puriyala", "Yaar"],
+      explanation: "Nandri means thank you.",
+      conceptKeys: ["vocab:nandri"],
     }),
   ];
   for (const e of lesson3Exercises) {
@@ -545,9 +542,9 @@ async function main() {
       promptRomanized: "Enga?",
       promptTamil: "எங்க?",
       promptEnglish: "Where?",
-      promptText: "Spoken Tamil often drops the long ending. Formal writing uses engē.",
+      promptText: "Spoken Tamil often drops the long ending. Formal writing uses enge.",
       ttsText: "எங்க",
-      formalNote: "Formal: Engē (எங்கே)",
+      formalNote: "Formal: Enge (எங்கே)",
       correctAnswers: ["continue"],
       conceptKeys: ["vocab:enga"],
     }),
