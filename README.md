@@ -16,12 +16,18 @@ npm run dev
 
 http://localhost:3000
 
-The seed deletes and rebuilds lesson content, which wipes learner attempts. It refuses to run when `NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=1` is set, and `npm run db:reset` checks the same guard before it wipes the database.
+The seed deletes and rebuilds lesson content, which wipes learner attempts. It refuses to run when `NODE_ENV=production` or `DATABASE_URL` is not a local `file:` database unless `ALLOW_PRODUCTION_SEED=1` is set, and `npm run db:reset` checks the same guard before it wipes the database.
+
+On a local database the seed also creates two accounts:
 
 | Role | Email | Password |
 |------|-------|----------|
 | Admin | admin@pesu.app | pesu-admin-123 |
 | Learner | demo@pesu.app | demo1234 |
+
+New sign-ups are always learners. To make an existing account an admin, run `npm run promote -- you@example.com`.
+
+Streak and daily XP days roll over at midnight UTC.
 
 ```
 SARVAM_API_KEY=your_key

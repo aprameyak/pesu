@@ -21,6 +21,8 @@ declare module "next-auth" {
   }
 }
 
+const ROLE_SYNC_MS = 60_000;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   session: { strategy: "jwt" },
@@ -107,7 +109,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
       }
 
-      if (token.id && !token.onboardingDone) {
+      const stale = Date.now() - Number(token.syncedAt || 0) > ROLE_SYNC_MS;
+      if (token.id && (!token.onboardingDone || stale)) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
           select: { onboardingDone: true, role: true },
@@ -115,6 +118,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (dbUser) {
           token.onboardingDone = dbUser.onboardingDone;
           token.role = dbUser.role;
+          token.syncedAt = Date.now();
         }
       }
       return token;
@@ -130,12 +134,3 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
-
-export function isAdminEmail(email: string | null | undefined) {
-  if (!email) return false;
-  const list = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.toLowerCase());
-}

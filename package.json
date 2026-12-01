@@ -13,6 +13,7 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "promote": "tsx prisma/promote.ts",
     "db:reset": "tsx prisma/seed-guard.ts && prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },
