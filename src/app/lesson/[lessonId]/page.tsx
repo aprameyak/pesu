@@ -21,6 +21,11 @@ export default async function LessonPage({
   });
   if (!lesson || !lesson.published) notFound();
 
+  const access = await prisma.userLessonProgress.findUnique({
+    where: { userId_lessonId: { userId: session.user.id, lessonId } },
+  });
+  if (!access || access.status === "locked") redirect("/learn");
+
   return (
     <LessonRunner
       lesson={{

@@ -3,7 +3,7 @@
 import { hash } from "bcryptjs";
 import { AuthError } from "next-auth";
 import { prisma } from "@/lib/db";
-import { auth, signIn, signOut, isAdminEmail } from "@/lib/auth";
+import { auth, signIn, signOut } from "@/lib/auth";
 import { trackEvent } from "@/lib/analytics";
 import {
   awardXp,
@@ -29,10 +29,9 @@ export async function registerUser(formData: FormData) {
   if (existing) return { error: "Email already registered" };
 
   const passwordHash = await hash(password, 10);
-  const role = isAdminEmail(email) ? "admin" : "learner";
 
   const user = await prisma.user.create({
-    data: { email, passwordHash, name: name || email.split("@")[0], role },
+    data: { email, passwordHash, name: name || email.split("@")[0], role: "learner" },
   });
 
   const firstLesson = await prisma.lesson.findFirst({
@@ -144,17 +143,15 @@ export async function startLesson(lessonId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
 
-  await prisma.userLessonProgress.upsert({
+  const existing = await prisma.userLessonProgress.findUnique({
     where: { userId_lessonId: { userId: session.user.id, lessonId } },
-    create: {
-      userId: session.user.id,
-      lessonId,
-      status: "in_progress",
-      startedAt: new Date(),
-      attempts: 1,
-    },
-    update: {
-      status: "in_progress",
+  });
+  if (!existing || existing.status === "locked") return { error: "Lesson is locked" };
+
+  await prisma.userLessonProgress.update({
+    where: { id: existing.id },
+    data: {
+      status: existing.status === "completed" ? "completed" : "in_progress",
       startedAt: new Date(),
       attempts: { increment: 1 },
     },
@@ -176,7 +173,12 @@ export async function submitExerciseAnswer(data: {
   if (!session?.user?.id) return { error: "Not signed in" };
 
   const exercise = await prisma.exercise.findUnique({ where: { id: data.exerciseId } });
-  if (!exercise) return { error: "Exercise not found" };
+  if (!exercise || exercise.lessonId !== data.lessonId) return { error: "Exercise not found" };
+
+  const access = await prisma.userLessonProgress.findUnique({
+    where: { userId_lessonId: { userId: session.user.id, lessonId: data.lessonId } },
+  });
+  if (!access || access.status === "locked") return { error: "Lesson is locked" };
 
   await prisma.exerciseAttempt.create({
     data: {
@@ -208,55 +210,61 @@ export async function submitExerciseAnswer(data: {
     });
   }
 
-  await trackEvent(
-    data.correct ? "exercise_answered" : "exercise_incorrect",
-    session.user.id,
-    { exerciseId: data.exerciseId, type: exercise.type }
-  );
+  if (!isIntro) {
+    await trackEvent(
+      data.correct ? "exercise_answered" : "exercise_incorrect",
+      session.user.id,
+      { exerciseId: data.exerciseId, type: exercise.type }
+    );
+  }
 
   return { ok: true };
 }
 
-export async function completeLesson(data: {
-  lessonId: string;
-  correctCount: number;
-  totalCount: number;
-}) {
+export async function completeLesson(data: { lessonId: string }) {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
 
-  const lesson = await prisma.lesson.findUnique({ where: { id: data.lessonId } });
-  if (!lesson) return { error: "Lesson not found" };
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: data.lessonId },
+    include: { exercises: { select: { id: true, type: true } } },
+  });
+  if (!lesson || !lesson.published || lesson.exercises.length === 0) {
+    return { error: "Lesson not found" };
+  }
 
   const prior = await prisma.userLessonProgress.findUnique({
     where: { userId_lessonId: { userId: session.user.id, lessonId: data.lessonId } },
   });
-  const firstCompletion = prior?.status !== "completed";
+  if (!prior || prior.status === "locked") return { error: "Lesson is locked" };
+  const firstCompletion = prior.status !== "completed";
 
-  const accuracy = data.totalCount ? data.correctCount / data.totalCount : 1;
+  const attempts = await prisma.exerciseAttempt.findMany({
+    where: {
+      userId: session.user.id,
+      exerciseId: { in: lesson.exercises.map((e) => e.id) },
+      createdAt: { gte: prior.startedAt ?? new Date(0) },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  const latest = new Map(attempts.map((a) => [a.exerciseId, a.correct]));
+  if (lesson.exercises.some((e) => !latest.has(e.id))) return { error: "Lesson not finished" };
+
+  const scored = lesson.exercises.filter((e) => e.type !== "intro" && e.type !== "pattern_intro");
+  const correctCount = scored.filter((e) => latest.get(e.id)).length;
+  const accuracy = scored.length ? correctCount / scored.length : 1;
   const perfect = accuracy >= 0.999;
   const xp = Math.round(lesson.xpReward * (0.6 + 0.4 * accuracy));
 
-  await prisma.userLessonProgress.upsert({
-    where: { userId_lessonId: { userId: session.user.id, lessonId: data.lessonId } },
-    create: {
-      userId: session.user.id,
-      lessonId: data.lessonId,
+  await prisma.userLessonProgress.update({
+    where: { id: prior.id },
+    data: {
       status: "completed",
       score: accuracy,
       accuracy,
-      xpEarned: xp,
+      xpEarned: firstCompletion ? xp : Math.max(prior.xpEarned, xp),
       completedAt: new Date(),
-      perfect,
-      attempts: 1,
-    },
-    update: {
-      status: "completed",
-      score: accuracy,
-      accuracy,
-      xpEarned: firstCompletion ? xp : Math.max(prior?.xpEarned ?? 0, xp),
-      completedAt: new Date(),
-      perfect: perfect || Boolean(prior?.perfect),
+      perfect: perfect || prior.perfect,
     },
   });
 

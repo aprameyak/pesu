@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { ExercisePlayer, type ExerciseData } from "@/components/exercises/ExercisePlayer";
 import { completeLesson, startLesson, submitExerciseAnswer } from "@/lib/actions";
@@ -17,50 +17,80 @@ type Props = {
   };
 };
 
+type Answer = { correct: boolean; answer: string; dimension: string };
+
 export function LessonRunner({ lesson }: Props) {
-  const exercises = useMemo(
-    () => [...lesson.exercises].sort((a, b) => (a as { order?: number }).order! - (b as { order?: number }).order!),
-    [lesson.exercises]
-  );
+  const exercises = lesson.exercises;
   const [index, setIndex] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [totalAnswered, setTotalAnswered] = useState(0);
   const [finished, setFinished] = useState(false);
   const [result, setResult] = useState<{ xp: number; accuracy: number; perfect: boolean } | null>(null);
   const [pending, start] = useTransition();
   const [waiting, setWaiting] = useState(false);
+  const [failed, setFailed] = useState<Answer | null>(null);
+  const [finishError, setFinishError] = useState(false);
 
   useEffect(() => {
     startLesson(lesson.id);
   }, [lesson.id]);
 
-  const isIntro = (type: string) => type === "intro" || type === "pattern_intro";
-  const scoredCount = exercises.filter((e) => !isIntro(e.type)).length;
   const exercise = exercises[index];
   const progress = exercises.length ? ((index + (waiting || finished ? 1 : 0)) / exercises.length) * 100 : 0;
 
+  const save = (answer: Answer) => {
+    if (!exercise) return;
+    start(async () => {
+      try {
+        const res = await submitExerciseAnswer({
+          exerciseId: exercise.id,
+          lessonId: lesson.id,
+          correct: answer.correct,
+          answer: answer.answer,
+          dimension: answer.dimension as MasteryDimension,
+        });
+        if (res.error) throw new Error(res.error);
+        setFailed(null);
+        setWaiting(true);
+      } catch {
+        setFailed(answer);
+      }
+    });
+  };
+
+  const finish = () => {
+    start(async () => {
+      try {
+        const res = await completeLesson({ lessonId: lesson.id });
+        if (!res.ok) throw new Error(res.error);
+        setResult({
+          xp: res.xp || 0,
+          accuracy: res.accuracy || 0,
+          perfect: Boolean(res.perfect),
+        });
+        setFinishError(false);
+        setFinished(true);
+      } catch {
+        setFinishError(true);
+      }
+    });
+  };
+
   const advance = () => {
     setWaiting(false);
-    if (index + 1 >= exercises.length) {
-      start(async () => {
-        const res = await completeLesson({
-          lessonId: lesson.id,
-          correctCount,
-          totalCount: Math.max(totalAnswered, scoredCount),
-        });
-        if (res.ok) {
-          setResult({
-            xp: res.xp || 0,
-            accuracy: res.accuracy || 0,
-            perfect: Boolean(res.perfect),
-          });
-          setFinished(true);
-        }
-      });
-    } else {
-      setIndex((i) => i + 1);
-    }
+    if (index + 1 >= exercises.length) finish();
+    else setIndex((i) => i + 1);
   };
+
+  if (exercises.length === 0) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-5 py-10 text-center">
+        <h1 className="font-display text-2xl font-semibold">{lesson.title}</h1>
+        <p className="mt-3 text-ink-muted">This lesson has no exercises yet.</p>
+        <Link href="/learn" className="btn-primary mt-8">
+          View path
+        </Link>
+      </main>
+    );
+  }
 
   if (finished && result) {
     return (
@@ -107,23 +137,26 @@ export function LessonRunner({ lesson }: Props) {
         <ExercisePlayer
           key={exercise.id}
           exercise={exercise}
-          onAnswer={({ correct, answer, dimension }) => {
-            start(async () => {
-              await submitExerciseAnswer({
-                exerciseId: exercise.id,
-                lessonId: lesson.id,
-                correct,
-                answer,
-                dimension: dimension as MasteryDimension,
-              });
-              if (!isIntro(exercise.type)) {
-                setTotalAnswered((t) => t + 1);
-                if (correct) setCorrectCount((c) => c + 1);
-              }
-              setWaiting(true);
-            });
-          }}
+          onAnswer={({ correct, answer, dimension }) => save({ correct, answer, dimension })}
         />
+      )}
+
+      {failed && (
+        <div className="mt-6" role="alert">
+          <p className="text-sm text-ink-muted">That answer did not save.</p>
+          <button type="button" className="btn-primary mt-3 w-full" onClick={() => save(failed)} disabled={pending}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {finishError && !waiting && (
+        <div className="mt-6" role="alert">
+          <p className="text-sm text-ink-muted">The lesson could not be finished.</p>
+          <button type="button" className="btn-primary mt-3 w-full" onClick={finish} disabled={pending}>
+            Try again
+          </button>
+        </div>
       )}
 
       {waiting && (
