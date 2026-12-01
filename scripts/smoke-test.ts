@@ -75,8 +75,26 @@ async function run() {
         res.headers.getSetCookie().some((c) => c.startsWith("pesu_sid=")),
         `${path} did not set the session cookie`,
       );
-      console.log(`${path} 200 with session cookie`);
+      const cache = res.headers.get("cache-control") || "";
+      assert.ok(
+        /no-store|private/.test(cache) && !/s-maxage/.test(cache),
+        `${path} sets a cookie but is cacheable: ${cache}`,
+      );
+      console.log(`${path} 200 with session cookie, ${cache}`);
     }
+
+    for (const value of ["ab", "%09//evil.com", "%2F%2Fevil.com", "https://evil.com", "%5Cevil.com"]) {
+      const res = await fetch(`${base}/api/auth/signin?callbackUrl=${value}`, {
+        redirect: "manual",
+      });
+      assert.ok(res.status < 500, `callbackUrl=${value} returned ${res.status}`);
+      const location = res.headers.get("location") || "";
+      assert.ok(
+        !/evil\.com/.test(location),
+        `callbackUrl=${value} redirected to ${location}`,
+      );
+    }
+    console.log("bad callbackUrl values do not 500 or redirect off site");
 
     const audio = await fetch(`${base}/api/audio`, {
       method: "POST",
