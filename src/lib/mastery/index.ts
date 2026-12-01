@@ -1,5 +1,10 @@
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { todayISO, yesterdayISO, levelFromXp } from "@/lib/utils";
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+export const TX_OPTIONS = { maxWait: 15_000, timeout: 30_000 };
 
 export type MasteryDimension =
   | "recognize"
@@ -179,14 +184,14 @@ export async function recordConceptAttempt(params: {
   return mastery;
 }
 
-export async function awardXp(userId: string, amount: number) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+export async function awardXp(userId: string, amount: number, db: Db = prisma) {
+  const user = await db.user.findUnique({ where: { id: userId } });
   if (!user) return null;
 
   const today = todayISO();
   if (user.lastActiveDate !== today) {
     const currentStreak = user.lastActiveDate === yesterdayISO() ? user.currentStreak + 1 : 1;
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { id: userId, lastActiveDate: user.lastActiveDate },
       data: {
         currentStreak,
@@ -197,13 +202,13 @@ export async function awardXp(userId: string, amount: number) {
     });
   }
 
-  const updated = await prisma.user.update({
+  const updated = await db.user.update({
     where: { id: userId },
     data: { xp: { increment: amount }, dailyXpEarned: { increment: amount } },
   });
   const level = levelFromXp(updated.xp);
   if (level === updated.level) return updated;
-  return prisma.user.update({ where: { id: userId }, data: { level } });
+  return db.user.update({ where: { id: userId }, data: { level } });
 }
 
 export async function unlockNextLesson(userId: string, completedLessonId: string) {
@@ -282,14 +287,15 @@ export async function checkAchievements(userId: string) {
   if (!user) return [];
 
   const earned = new Set(user.achievements.map((a) => a.achievementId));
+  const played = user.lessonProgress.filter((p) => p.xpEarned > 0);
   const all = await prisma.achievement.findMany();
   const newly: string[] = [];
 
   for (const ach of all) {
     if (earned.has(ach.id)) continue;
     let ok = false;
-    if (ach.key === "first_sentence" && user.lessonProgress.length >= 1) ok = true;
-    if (ach.key === "first_conversation" && user.lessonProgress.length >= 3) ok = true;
+    if (ach.key === "first_sentence" && played.length >= 1) ok = true;
+    if (ach.key === "first_conversation" && played.length >= 3) ok = true;
     if (ach.key === "words_50" && (user.vocabularyMastery.length >= 50 || user.wordsLearned >= 50))
       ok = true;
     if (ach.key === "words_100" && (user.vocabularyMastery.length >= 100 || user.wordsLearned >= 100))
@@ -300,15 +306,17 @@ export async function checkAchievements(userId: string) {
     if (ach.key === "listening_100" && user.listeningDone >= 100) ok = true;
 
     if (ok) {
-      const granted = await prisma.userAchievement
-        .create({ data: { userId, achievementId: ach.id } })
-        .then(() => true)
+      const granted = await prisma
+        .$transaction(async (tx) => {
+          await tx.userAchievement.create({ data: { userId, achievementId: ach.id } });
+          await awardXp(userId, ach.xpReward, tx);
+          return true;
+        }, TX_OPTIONS)
         .catch((e: { code?: string }) => {
           if (e.code === "P2002") return false;
           throw e;
         });
       if (!granted) continue;
-      await awardXp(userId, ach.xpReward);
       newly.push(ach.key);
     }
   }

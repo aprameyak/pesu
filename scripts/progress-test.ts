@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
+import "../prisma/seed-guard";
 import { prisma } from "../src/lib/db";
 import { finishLesson } from "../src/lib/lesson-completion";
-import { ensureLessonAvailable } from "../src/lib/mastery";
+import { checkAchievements, ensureLessonAvailable } from "../src/lib/mastery";
+
+const created: string[] = [];
 
 async function newUser(tag: string) {
-  return prisma.user.create({
+  const user = await prisma.user.create({
     data: { email: `${tag}-${Date.now()}@test.local`, name: tag, role: "learner" },
   });
+  created.push(user.id);
+  return user;
 }
 
 async function answerAll(userId: string, lessonId: string) {
@@ -82,13 +87,31 @@ async function main() {
   assert.equal(await prisma.userLessonProgress.count({ where: { userId: c.id, lessonId: l1.id } }), 1);
   assert.equal(await statusOf(c.id, l1.id), "available");
 
-  await prisma.user.deleteMany({ where: { id: { in: [a.id, b.id, c.id] } } });
+  const d = await newUser("skip");
+  for (const l of [l0, l1]) {
+    await prisma.userLessonProgress.create({
+      data: {
+        userId: d.id,
+        lessonId: l.id,
+        status: "completed",
+        completedAt: new Date(),
+        score: 1,
+        accuracy: 1,
+        xpEarned: 0,
+      },
+    });
+  }
+  assert.deepEqual(await checkAchievements(d.id), []);
+
   console.log(`ok: xp paid once (${paid[0].xp}), bonus ${bonus}, ${results.length} parallel calls`);
 }
 
 main()
   .catch((e) => {
     console.error(e);
-    process.exit(1);
+    process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(async () => {
+    await prisma.user.deleteMany({ where: { id: { in: created } } });
+    await prisma.$disconnect();
+  });

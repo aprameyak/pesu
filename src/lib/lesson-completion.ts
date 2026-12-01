@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { trackEvent } from "@/lib/analytics";
-import { awardXp, checkAchievements, unlockNextLesson } from "@/lib/mastery";
+import { TX_OPTIONS, awardXp, checkAchievements, unlockNextLesson } from "@/lib/mastery";
 
 export type Finished =
   | { ok: true; error?: undefined; xp: number; accuracy: number; perfect: boolean; achievements: string[] }
@@ -46,18 +46,31 @@ export async function finishLesson(userId: string, lessonId: string): Promise<Fi
 
   let firstCompletion = false;
   if (prior.status !== "completed") {
-    const claim = await prisma.userLessonProgress.updateMany({
-      where: { id: prior.id, status: { not: "completed" } },
-      data: {
-        status: "completed",
-        score: accuracy,
-        accuracy,
-        xpEarned: xp,
-        completedAt: new Date(),
-        perfect,
-      },
-    });
-    firstCompletion = claim.count === 1;
+    firstCompletion = await prisma.$transaction(async (tx) => {
+      const claim = await tx.userLessonProgress.updateMany({
+        where: { id: prior.id, status: { not: "completed" } },
+        data: {
+          status: "completed",
+          score: accuracy,
+          accuracy,
+          xpEarned: xp,
+          completedAt: new Date(),
+          perfect,
+        },
+      });
+      if (claim.count !== 1) return false;
+      await awardXp(userId, xp, tx);
+      const vocabKeys = await tx.lessonConcept.count({
+        where: { lessonId, concept: { kind: "vocabulary" } },
+      });
+      if (vocabKeys) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { wordsLearned: { increment: vocabKeys } },
+        });
+      }
+      return true;
+    }, TX_OPTIONS);
   }
 
   if (!firstCompletion) {
@@ -84,22 +97,7 @@ export async function finishLesson(userId: string, lessonId: string): Promise<Fi
     }
   };
 
-  if (firstCompletion) await safely(() => awardXp(userId, xp));
   await safely(() => unlockNextLesson(userId, lessonId));
-
-  if (firstCompletion) {
-    await safely(async () => {
-      const vocabKeys = await prisma.lessonConcept.count({
-        where: { lessonId, concept: { kind: "vocabulary" } },
-      });
-      if (vocabKeys) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { wordsLearned: { increment: vocabKeys } },
-        });
-      }
-    });
-  }
 
   let achievements: string[] = [];
   await safely(async () => {
