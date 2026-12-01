@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { allow, count, identityFromHeaders, record, reserve, whoRules } from "../src/lib/rate-limit";
+import {
+  allow,
+  clear,
+  count,
+  failureDelayMs,
+  identityFromHeaders,
+  record,
+  reserve,
+  whoRules,
+} from "../src/lib/rate-limit";
 
 const WINDOW = 60_000;
 const sid = "11111111-2222-3333-4444-555555555555";
@@ -30,6 +39,20 @@ setEnv({});
 assert.equal(identityFromHeaders(headersOf({ "x-forwarded-for": "9.9.9.9" })), "none");
 assert.equal(identityFromHeaders(headersOf({ cookie: `a=b; pesu_sid=${sid}` })), `sid:${sid}`);
 assert.equal(identityFromHeaders(headersOf({ cookie: "pesu_sid=not-a-uuid" })), "none");
+const agentOnly = identityFromHeaders(headersOf({ "user-agent": "Mozilla/5.0 test", "accept-language": "en-US" }));
+assert.match(agentOnly, /^fp:[0-9a-f]{32}$/);
+assert.equal(
+  identityFromHeaders(headersOf({ "user-agent": "Mozilla/5.0 test", "accept-language": "en-US" })),
+  agentOnly
+);
+assert.notEqual(
+  identityFromHeaders(headersOf({ "user-agent": "Other agent", "accept-language": "en-US" })),
+  agentOnly
+);
+assert.equal(
+  identityFromHeaders(headersOf({ "user-agent": "Mozilla/5.0 test", cookie: `pesu_sid=${sid}` })),
+  `sid:${sid}`
+);
 assert.equal(identityFromHeaders(headersOf({ "cf-connecting-ip": "8.8.8.8" })), "none");
 
 setEnv({ TRUST_CLOUDFLARE: "1" });
@@ -91,9 +114,37 @@ for (let i = 0; i < 60_000; i++) allow(`flood:${i}`, 5, WINDOW);
 assert.equal(allow("victim", 5, WINDOW), false, "flooding with new keys does not reset an exhausted bucket");
 assert.ok(allow("flood:new-key", 5, WINDOW), "a full table still takes new keys by evicting unlocked ones");
 
-for (let i = 0; i < 60_000; i++) {
-  for (let hit = 0; hit < 2; hit++) allow(`locked:${i}`, 2, WINDOW);
+assert.equal(failureDelayMs(0), 0);
+assert.equal(failureDelayMs(5), 0);
+assert.equal(failureDelayMs(6), 250);
+assert.equal(failureDelayMs(100), 3000);
+
+for (let i = 0; i < 1000; i++) {
+  allow(`login:attacker:junk${i}@example.com`, 8, WINDOW, "attacker");
 }
-assert.equal(allow("victim", 5, WINDOW), false, "locked buckets survive a flood of locked buckets");
+let attackerKeys = 0;
+for (let i = 0; i < 1000; i++) {
+  if (count(`login:attacker:junk${i}@example.com`, WINDOW) > 0) attackerKeys++;
+}
+assert.ok(attackerKeys <= 200, "one source cannot hold more than 200 keys");
+
+for (let i = 0; i < 8; i++) assert.ok(allow("login:victim-source:v@example.com", 8, WINDOW, "victim-source"));
+assert.equal(allow("login:victim-source:v@example.com", 8, WINDOW, "victim-source"), false);
+for (let i = 0; i < 60_000; i++) allow(`login:attacker2:e${i}`, 8, WINDOW, `attacker2`);
+assert.equal(
+  allow("login:victim-source:v@example.com", 8, WINDOW, "victim-source"),
+  false,
+  "another source flooding keys does not release a locked bucket"
+);
+
+for (let i = 0; i < 3; i++) record("login:failures:someone@example.com", WINDOW);
+assert.equal(count("login:failures:someone@example.com", WINDOW), 3);
+clear("login:failures:someone@example.com");
+assert.equal(count("login:failures:someone@example.com", WINDOW), 0);
+
+for (let i = 0; i < 60_000; i++) {
+  for (let hit = 0; hit < 2; hit++) allow(`fill:${i}`, 2, WINDOW);
+}
+assert.ok(allow("fresh-after-full", 5, WINDOW), "a table full of locked buckets still takes a new key");
 
 console.log("limiter ok");

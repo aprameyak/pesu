@@ -2,7 +2,15 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { count, identityFromHeaders, record, reserve, whoRules } from "@/lib/rate-limit";
+import {
+  clear,
+  count,
+  identityFromHeaders,
+  record,
+  reserve,
+  slowDown,
+  whoRules,
+} from "@/lib/rate-limit";
 
 declare module "next-auth" {
   interface Session {
@@ -24,7 +32,6 @@ declare module "next-auth" {
 
 const LOGIN_WINDOW_MS = 10 * 60_000;
 const GUEST_WINDOW_MS = 10 * 60_000;
-const EMAIL_FAILURE_BACKSTOP = 100;
 
 const PLACEHOLDER_SECRETS = ["generate-a-long-random-secret", "changeme", "secret"];
 if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
@@ -64,6 +71,12 @@ async function syncedUser(id: string, fresh: boolean): Promise<Synced> {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
+  logger: {
+    error(error) {
+      if (error instanceof CredentialsSignin) return;
+      console.error(error);
+    },
+  },
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
@@ -86,10 +99,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const who = identityFromHeaders(request.headers);
         const failureKey = `login:failures:${email}`;
-        const hardened = count(failureKey, LOGIN_WINDOW_MS) >= EMAIL_FAILURE_BACKSTOP;
         const release = reserve(
           [
-            { key: `login:${who}:${email}`, limit: hardened ? 2 : 8 },
+            { key: `login:${who}:${email}`, limit: 8, owner: who },
             { key: `login:${who}`, limit: who === "none" ? 400 : 40 },
           ],
           LOGIN_WINDOW_MS
@@ -99,10 +111,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({ where: { email } });
         const valid = user?.passwordHash ? await compare(password, user.passwordHash) : false;
         if (!user || !valid) {
-          if (user) record(failureKey, LOGIN_WINDOW_MS);
+          if (user) {
+            record(failureKey, LOGIN_WINDOW_MS);
+            await slowDown(count(failureKey, LOGIN_WINDOW_MS));
+          }
           return null;
         }
         release();
+        clear(failureKey);
 
         return {
           id: user.id,

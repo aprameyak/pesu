@@ -1,18 +1,25 @@
 import { headers } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
-type Bucket = { hits: number[]; windowMs: number; limit: number };
+type Bucket = { hits: number[]; windowMs: number; limit: number; owner?: string };
 
 const store = globalThis as typeof globalThis & {
   pesuBuckets?: Map<string, Bucket>;
+  pesuOwners?: Map<string, Set<string>>;
+  pesuDelayed?: { count: number };
   pesuWarned?: boolean;
 };
 const buckets = (store.pesuBuckets ??= new Map<string, Bucket>());
+const owners = (store.pesuOwners ??= new Map<string, Set<string>>());
+const delayed = (store.pesuDelayed ??= { count: 0 });
 
 const SWEEP_MS = 60_000;
+const FULL_SWEEP_MS = 5_000;
 const MAX_KEYS = 50_000;
+const MAX_KEYS_PER_OWNER = 200;
 const EVICT_BATCH = 1_000;
-const MAX_KEY_LENGTH = 200;
+const MAX_KEY_LENGTH = 320;
+const MAX_DELAYED = 25;
 const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 const PLATFORM_ENV = [
   "VERCEL",
@@ -24,27 +31,61 @@ const PLATFORM_ENV = [
 ];
 let lastSweep = 0;
 
+function locked(bucket: Bucket, now: number) {
+  let hits = 0;
+  for (const t of bucket.hits) {
+    if (now - t < bucket.windowMs) hits++;
+  }
+  return hits >= bucket.limit;
+}
+
+function drop(key: string) {
+  const bucket = buckets.get(key);
+  if (!bucket) return;
+  if (bucket.owner) {
+    const keys = owners.get(bucket.owner);
+    keys?.delete(key);
+    if (keys && keys.size === 0) owners.delete(bucket.owner);
+  }
+  buckets.delete(key);
+}
+
 function sweep(now: number) {
-  if (now - lastSweep < SWEEP_MS && buckets.size < MAX_KEYS) return;
+  const interval = buckets.size >= MAX_KEYS ? FULL_SWEEP_MS : SWEEP_MS;
+  if (now - lastSweep < interval) return;
   lastSweep = now;
   for (const [key, bucket] of buckets) {
     const newest = bucket.hits[bucket.hits.length - 1] ?? 0;
-    if (now - newest >= bucket.windowMs) buckets.delete(key);
+    if (now - newest >= bucket.windowMs) drop(key);
   }
 }
 
-function makeRoom() {
-  if (buckets.size < MAX_KEYS) return true;
+function makeRoom(now: number) {
+  if (buckets.size < MAX_KEYS) return;
   let freed = 0;
   for (const [key, bucket] of buckets) {
-    if (bucket.hits.length >= bucket.limit) continue;
-    buckets.delete(key);
-    if (++freed >= EVICT_BATCH) break;
+    if (locked(bucket, now)) continue;
+    drop(key);
+    if (++freed >= EVICT_BATCH) return;
   }
-  return freed > 0;
+  if (freed > 0) return;
+  for (const key of buckets.keys()) {
+    drop(key);
+    if (++freed >= EVICT_BATCH) return;
+  }
 }
 
-export function allow(key: string, limit: number, windowMs: number) {
+function claimOwnerSlot(owner: string, key: string) {
+  const keys = owners.get(owner) ?? new Set<string>();
+  owners.set(owner, keys);
+  if (keys.size >= MAX_KEYS_PER_OWNER) {
+    const oldest = keys.values().next().value;
+    if (oldest !== undefined) drop(oldest);
+  }
+  keys.add(key);
+}
+
+export function allow(key: string, limit: number, windowMs: number, owner?: string) {
   const now = Date.now();
   sweep(now);
   const id = key.slice(0, MAX_KEY_LENGTH);
@@ -52,8 +93,9 @@ export function allow(key: string, limit: number, windowMs: number) {
   if (bucket) {
     buckets.delete(id);
   } else {
-    if (!makeRoom()) return false;
-    bucket = { hits: [], windowMs, limit };
+    makeRoom(now);
+    bucket = { hits: [], windowMs, limit, owner };
+    if (owner) claimOwnerSlot(owner, id);
   }
   buckets.set(id, bucket);
   bucket.windowMs = windowMs;
@@ -75,23 +117,42 @@ export function count(key: string, windowMs: number) {
   return bucket.hits.filter((t) => now - t < windowMs).length;
 }
 
+export function clear(key: string) {
+  drop(key.slice(0, MAX_KEY_LENGTH));
+}
+
 function unhit(key: string) {
   const bucket = buckets.get(key.slice(0, MAX_KEY_LENGTH));
   bucket?.hits.pop();
 }
 
-type Rule = { key: string; limit: number };
+type Rule = { key: string; limit: number; owner?: string };
 
 export function reserve(rules: Rule[], windowMs: number) {
   const taken: string[] = [];
   for (const rule of rules) {
-    if (!allow(rule.key, rule.limit, windowMs)) {
+    if (!allow(rule.key, rule.limit, windowMs, rule.owner)) {
       taken.forEach(unhit);
       return null;
     }
     taken.push(rule.key);
   }
   return () => taken.forEach(unhit);
+}
+
+export function failureDelayMs(failures: number) {
+  return failures <= 5 ? 0 : Math.min(3000, (failures - 5) * 250);
+}
+
+export async function slowDown(failures: number) {
+  const ms = failureDelayMs(failures);
+  if (ms === 0 || delayed.count >= MAX_DELAYED) return;
+  delayed.count++;
+  try {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  } finally {
+    delayed.count--;
+  }
 }
 
 function trustedHops() {
@@ -134,6 +195,22 @@ function sessionFromHeaders(h: { get(name: string): string | null }) {
   return null;
 }
 
+function fnv1a(input: string, seed: number) {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+export function fingerprintFromHeaders(h: { get(name: string): string | null }) {
+  const agent = h.get("user-agent");
+  if (!agent) return null;
+  const raw = `${agent}|${h.get("accept-language") || ""}`;
+  return [2166136261, 3339675911, 1013904223, 2654435761].map((seed) => fnv1a(raw, seed)).join("");
+}
+
 function warnUnconfigured() {
   if (store.pesuWarned || process.env.NODE_ENV !== "production") return;
   store.pesuWarned = true;
@@ -147,7 +224,9 @@ export function identityFromHeaders(h: { get(name: string): string | null }) {
   if (ip) return `ip:${ip}`;
   warnUnconfigured();
   const sid = sessionFromHeaders(h);
-  return sid ? `sid:${sid}` : "none";
+  if (sid) return `sid:${sid}`;
+  const fingerprint = fingerprintFromHeaders(h);
+  return fingerprint ? `fp:${fingerprint}` : "none";
 }
 
 export async function clientIdentity() {
