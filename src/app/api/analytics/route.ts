@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAnalyticsEvent, trackEvent } from "@/lib/analytics";
+import { isClientAnalyticsEvent, trackEvent } from "@/lib/analytics";
 import { allow } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   }
 
   const event = typeof body.event === "string" ? body.event : "";
-  if (!isAnalyticsEvent(event)) return NextResponse.json({ ok: false }, { status: 400 });
+  if (!isClientAnalyticsEvent(event)) return NextResponse.json({ ok: false }, { status: 400 });
 
   const payload =
     body.payload && typeof body.payload === "object" && !Array.isArray(body.payload)

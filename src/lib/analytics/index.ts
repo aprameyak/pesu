@@ -10,19 +10,10 @@ export type AnalyticsEventName =
   | "audio_replayed"
   | "review_completed";
 
-const ALLOWED = new Set<AnalyticsEventName>([
-  "onboarding_completed",
-  "lesson_started",
-  "lesson_completed",
-  "exercise_answered",
-  "exercise_incorrect",
-  "audio_played",
-  "audio_replayed",
-  "review_completed",
-]);
+const CLIENT_EVENTS = new Set<AnalyticsEventName>(["audio_played", "audio_replayed"]);
 
-export function isAnalyticsEvent(event: string): event is AnalyticsEventName {
-  return ALLOWED.has(event as AnalyticsEventName);
+export function isClientAnalyticsEvent(event: string): event is AnalyticsEventName {
+  return CLIENT_EVENTS.has(event as AnalyticsEventName);
 }
 
 export async function trackEvent(

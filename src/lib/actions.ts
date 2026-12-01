@@ -5,23 +5,28 @@ import { AuthError } from "next-auth";
 import { prisma } from "@/lib/db";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { trackEvent } from "@/lib/analytics";
-import {
-  awardXp,
-  unlockNextLesson,
-  recordConceptAttempt,
-  checkAchievements,
-  type MasteryDimension,
-} from "@/lib/mastery";
+import { ensureLessonAvailable, recordConceptAttempt, type MasteryDimension } from "@/lib/mastery";
+import { dimensionFor, gradeExercise, isDimension } from "@/lib/grading";
+import { finishLesson, type Finished } from "@/lib/lesson-completion";
+import { allow, clientKey } from "@/lib/rate-limit";
 import { parseJsonArray } from "@/lib/utils";
+
+const TAMIL_LEVELS = ["none", "few_words", "understand_some", "understand_conversations"];
+const SESSION_WINDOW_MS = 2 * 60 * 60_000;
+const AUTH_LIMIT = 10;
+const AUTH_WINDOW_MS = 10 * 60_000;
 
 export async function registerUser(formData: FormData) {
   const email = String(formData.get("email") || "")
     .toLowerCase()
     .trim();
   const password = String(formData.get("password") || "");
-  const name = String(formData.get("name") || "").trim();
+  const name = String(formData.get("name") || "").trim().slice(0, 60);
 
-  if (!email || password.length < 6) {
+  if (!allow(`register:${await clientKey()}`, 5, AUTH_WINDOW_MS)) {
+    return { error: "Too many attempts. Try again later." };
+  }
+  if (!email || email.length > 254 || password.length < 6 || password.length > 200) {
     return { error: "Email and password (6+ chars) required" };
   }
 
@@ -44,7 +49,12 @@ export async function registerUser(formData: FormData) {
     });
   }
 
-  await signIn("credentials", { email, password, redirect: false });
+  try {
+    await signIn("credentials", { email, password, redirect: false });
+  } catch (e) {
+    if (e instanceof AuthError) return { error: "Account created. Log in to continue." };
+    throw e;
+  }
   return { ok: true };
 }
 
@@ -53,6 +63,9 @@ export async function loginUser(formData: FormData) {
     .toLowerCase()
     .trim();
   const password = String(formData.get("password") || "");
+  if (!allow(`login:${await clientKey()}:${email}`, AUTH_LIMIT, AUTH_WINDOW_MS)) {
+    return { error: "Too many attempts. Try again later." };
+  }
   try {
     await signIn("credentials", { email, password, redirect: false });
     return { ok: true };
@@ -63,6 +76,9 @@ export async function loginUser(formData: FormData) {
 }
 
 export async function loginAsGuest() {
+  if (!allow(`guest:${await clientKey()}`, 10, AUTH_WINDOW_MS)) {
+    return { error: "Too many attempts. Try again later." };
+  }
   await signIn("guest", { redirect: false });
   return { ok: true };
 }
@@ -80,61 +96,55 @@ export async function completeOnboarding(data: {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
 
-  await prisma.user.update({
-    where: { id: session.user.id },
+  const tamilLevel = TAMIL_LEVELS.includes(data?.tamilLevel) ? data.tamilLevel : null;
+  if (!tamilLevel) return { error: "Invalid level" };
+  const name = typeof data.name === "string" ? data.name.trim().slice(0, 60) : "";
+  const goal = Number.isInteger(data.dailyGoalXp) ? Number(data.dailyGoalXp) : 50;
+  const dailyGoalXp = Math.min(500, Math.max(10, goal));
+
+  const claim = await prisma.user.updateMany({
+    where: { id: session.user.id, onboardingDone: false },
     data: {
       onboardingDone: true,
-      tamilLevel: data.tamilLevel,
-      name: data.name || undefined,
-      dailyGoalXp: data.dailyGoalXp || 50,
+      tamilLevel,
+      ...(name ? { name } : {}),
+      dailyGoalXp,
     },
   });
+  if (claim.count === 0) return { ok: true };
 
-  if (data.tamilLevel === "understand_conversations" || data.tamilLevel === "understand_some") {
+  if (tamilLevel === "understand_conversations" || tamilLevel === "understand_some") {
     const lessons = await prisma.lesson.findMany({
       where: { published: true, unit: { slug: "survival", published: true } },
       orderBy: { order: "asc" },
     });
 
-    const skip = data.tamilLevel === "understand_conversations" ? 2 : 1;
+    const skip = tamilLevel === "understand_conversations" ? 2 : 1;
     for (let i = 0; i < lessons.length; i++) {
-      const status = i < skip ? "completed" : i === skip ? "available" : "locked";
-      await prisma.userLessonProgress.upsert({
-        where: {
-          userId_lessonId: { userId: session.user.id, lessonId: lessons[i].id },
-        },
-        create: {
-          userId: session.user.id,
-          lessonId: lessons[i].id,
-          status: status === "locked" && i === skip ? "available" : status,
-          ...(status === "completed"
-            ? { completedAt: new Date(), score: 1, accuracy: 1, xpEarned: 0 }
-            : {}),
-        },
-        update: {
-          status: i === skip ? "available" : status === "completed" ? "completed" : undefined,
-        },
-      });
-    }
-
-    if (lessons[skip]) {
-      await prisma.userLessonProgress.upsert({
-        where: {
-          userId_lessonId: { userId: session.user.id, lessonId: lessons[skip].id },
-        },
-        create: {
-          userId: session.user.id,
-          lessonId: lessons[skip].id,
-          status: "available",
-        },
-        update: { status: "available" },
-      });
+      const where = { userId_lessonId: { userId: session.user.id, lessonId: lessons[i].id } };
+      const existing = await prisma.userLessonProgress.findUnique({ where });
+      if (i < skip) {
+        if (existing?.status === "completed") continue;
+        await prisma.userLessonProgress.upsert({
+          where,
+          create: {
+            userId: session.user.id,
+            lessonId: lessons[i].id,
+            status: "completed",
+            completedAt: new Date(),
+            score: 1,
+            accuracy: 1,
+            xpEarned: 0,
+          },
+          update: { status: "completed", completedAt: new Date(), score: 1, accuracy: 1 },
+        });
+      } else if (i === skip) {
+        await ensureLessonAvailable(session.user.id, lessons[i].id);
+      }
     }
   }
 
-  await trackEvent("onboarding_completed", session.user.id, {
-    tamilLevel: data.tamilLevel,
-  });
+  await trackEvent("onboarding_completed", session.user.id, { tamilLevel });
 
   return { ok: true };
 }
@@ -148,14 +158,24 @@ export async function startLesson(lessonId: string) {
   });
   if (!existing || existing.status === "locked") return { error: "Lesson is locked" };
 
-  await prisma.userLessonProgress.update({
-    where: { id: existing.id },
-    data: {
-      status: existing.status === "completed" ? "completed" : "in_progress",
-      startedAt: new Date(),
-      attempts: { increment: 1 },
-    },
-  });
+  const resumable =
+    existing.status === "in_progress" &&
+    existing.startedAt !== null &&
+    Date.now() - existing.startedAt.getTime() < SESSION_WINDOW_MS;
+  if (existing.status === "completed") {
+    await prisma.userLessonProgress.update({
+      where: { id: existing.id },
+      data: { startedAt: new Date(), attempts: { increment: 1 } },
+    });
+  } else {
+    await prisma.userLessonProgress.updateMany({
+      where: { id: existing.id, status: { in: ["available", "in_progress"] } },
+      data: {
+        status: "in_progress",
+        ...(resumable ? {} : { startedAt: new Date(), attempts: { increment: 1 } }),
+      },
+    });
+  }
 
   await trackEvent("lesson_started", session.user.id, { lessonId });
   return { ok: true };
@@ -172,6 +192,16 @@ export async function submitExerciseAnswer(data: {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
 
+  if (typeof data?.exerciseId !== "string" || typeof data.lessonId !== "string") {
+    return { error: "Invalid request" };
+  }
+  if (!isDimension(data.dimension)) return { error: "Invalid request" };
+  const answer = typeof data.answer === "string" ? data.answer.slice(0, 500) : "";
+  const timeMs =
+    typeof data.timeMs === "number" && Number.isFinite(data.timeMs)
+      ? Math.min(3_600_000, Math.max(0, Math.round(data.timeMs)))
+      : undefined;
+
   const exercise = await prisma.exercise.findUnique({ where: { id: data.exerciseId } });
   if (!exercise || exercise.lessonId !== data.lessonId) return { error: "Exercise not found" };
 
@@ -180,15 +210,18 @@ export async function submitExerciseAnswer(data: {
   });
   if (!access || access.status === "locked") return { error: "Lesson is locked" };
 
+  const correct = gradeExercise(exercise, answer) ?? data.correct === true;
+  const dimension = dimensionFor(exercise.type) ?? data.dimension;
+
   await prisma.exerciseAttempt.create({
     data: {
       userId: session.user.id,
       exerciseId: data.exerciseId,
-      correct: data.correct,
-      userAnswer: data.answer,
+      correct,
+      userAnswer: answer,
       expectedAnswer: exercise.correctAnswers,
-      dimension: data.dimension,
-      timeMs: data.timeMs,
+      dimension,
+      timeMs,
     },
   });
 
@@ -198,12 +231,12 @@ export async function submitExerciseAnswer(data: {
     await recordConceptAttempt({
       userId: session.user.id,
       conceptKey: key,
-      correct: data.correct,
-      dimension: data.dimension,
+      correct,
+      dimension,
     });
   }
 
-  if (data.dimension === "listening") {
+  if (dimension === "listening") {
     await prisma.user.update({
       where: { id: session.user.id },
       data: { listeningDone: { increment: 1 } },
@@ -211,91 +244,20 @@ export async function submitExerciseAnswer(data: {
   }
 
   if (!isIntro) {
-    await trackEvent(
-      data.correct ? "exercise_answered" : "exercise_incorrect",
-      session.user.id,
-      { exerciseId: data.exerciseId, type: exercise.type }
-    );
+    await trackEvent(correct ? "exercise_answered" : "exercise_incorrect", session.user.id, {
+      exerciseId: data.exerciseId,
+      type: exercise.type,
+    });
   }
 
   return { ok: true };
 }
 
-export async function completeLesson(data: { lessonId: string }) {
+export async function completeLesson(data: { lessonId: string }): Promise<Finished> {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
-
-  const lesson = await prisma.lesson.findUnique({
-    where: { id: data.lessonId },
-    include: { exercises: { select: { id: true, type: true } } },
-  });
-  if (!lesson || !lesson.published || lesson.exercises.length === 0) {
-    return { error: "Lesson not found" };
-  }
-
-  const prior = await prisma.userLessonProgress.findUnique({
-    where: { userId_lessonId: { userId: session.user.id, lessonId: data.lessonId } },
-  });
-  if (!prior || prior.status === "locked") return { error: "Lesson is locked" };
-  const firstCompletion = prior.status !== "completed";
-
-  const attempts = await prisma.exerciseAttempt.findMany({
-    where: {
-      userId: session.user.id,
-      exerciseId: { in: lesson.exercises.map((e) => e.id) },
-      createdAt: { gte: prior.startedAt ?? new Date(0) },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-  const latest = new Map(attempts.map((a) => [a.exerciseId, a.correct]));
-  if (lesson.exercises.some((e) => !latest.has(e.id))) return { error: "Lesson not finished" };
-
-  const scored = lesson.exercises.filter((e) => e.type !== "intro" && e.type !== "pattern_intro");
-  const correctCount = scored.filter((e) => latest.get(e.id)).length;
-  const accuracy = scored.length ? correctCount / scored.length : 1;
-  const perfect = accuracy >= 0.999;
-  const xp = Math.round(lesson.xpReward * (0.6 + 0.4 * accuracy));
-
-  await prisma.userLessonProgress.update({
-    where: { id: prior.id },
-    data: {
-      status: "completed",
-      score: accuracy,
-      accuracy,
-      xpEarned: firstCompletion ? xp : Math.max(prior.xpEarned, xp),
-      completedAt: new Date(),
-      perfect: perfect || prior.perfect,
-    },
-  });
-
-  if (firstCompletion) {
-    await awardXp(session.user.id, xp);
-  }
-  await unlockNextLesson(session.user.id, data.lessonId);
-
-  if (firstCompletion) {
-    const concepts = await prisma.lessonConcept.findMany({
-      where: { lessonId: data.lessonId },
-      include: { concept: true },
-    });
-    const vocabKeys = concepts.filter((c) => c.concept.kind === "vocabulary").length;
-    if (vocabKeys) {
-      await prisma.user.update({
-        where: { id: session.user.id },
-        data: { wordsLearned: { increment: vocabKeys } },
-      });
-    }
-  }
-
-  const achievements = await checkAchievements(session.user.id);
-  await trackEvent("lesson_completed", session.user.id, {
-    lessonId: data.lessonId,
-    accuracy,
-    xp: firstCompletion ? xp : 0,
-    redo: !firstCompletion,
-  });
-
-  return { ok: true, xp: firstCompletion ? xp : 0, accuracy, perfect, achievements };
+  if (typeof data?.lessonId !== "string") return { error: "Invalid request" };
+  return finishLesson(session.user.id, data.lessonId);
 }
 
 export async function submitReviewAnswer(data: {
@@ -322,7 +284,10 @@ export async function submitReviewAnswer(data: {
 }
 
 export async function requestPasswordReset(email: string) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
+  if (!allow(`reset:${await clientKey()}`, 5, AUTH_WINDOW_MS)) return { ok: true };
+  const user = await prisma.user.findUnique({
+    where: { email: String(email || "").toLowerCase().trim() },
+  });
   if (!user) return { ok: true };
   const token = crypto.randomUUID();
   await prisma.passwordResetToken.create({
@@ -342,10 +307,14 @@ export async function requestPasswordReset(email: string) {
 export async function resetPassword(token: string, password: string) {
   const row = await prisma.passwordResetToken.findUnique({ where: { token } });
   if (!row || row.used || row.expires < new Date()) return { error: "Invalid or expired token" };
-  if (password.length < 6) return { error: "Password too short" };
+  if (password.length < 6 || password.length > 200) return { error: "Password too short" };
+  const claim = await prisma.passwordResetToken.updateMany({
+    where: { id: row.id, used: false },
+    data: { used: true },
+  });
+  if (claim.count === 0) return { error: "Invalid or expired token" };
   const passwordHash = await hash(password, 10);
   await prisma.user.update({ where: { id: row.userId }, data: { passwordHash } });
-  await prisma.passwordResetToken.update({ where: { id: row.id }, data: { used: true } });
   return { ok: true };
 }
 

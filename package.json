@@ -2,7 +2,7 @@
   "name": "pesu",
   "version": "0.1.0",
   "private": true,
-  "description": "Speak conversational Tamil \u2014 Romanized first",
+  "description": "Speak conversational Tamil — Romanized first",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
@@ -14,6 +14,7 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "promote": "tsx prisma/promote.ts",
+    "test:progress": "tsx scripts/progress-test.ts",
     "db:reset": "tsx prisma/seed-guard.ts && prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },
@@ -33,7 +34,6 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",

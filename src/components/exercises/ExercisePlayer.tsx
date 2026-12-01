@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn, parseJsonArray, shuffle } from "@/lib/utils";
 import { matchesRomanized } from "@/lib/romanization";
+import { matchesBuild, softEq } from "@/lib/grading";
 import { PhraseCard } from "@/components/learning/PhraseCard";
 import { AudioButton } from "@/components/learning/AudioButton";
 
@@ -253,10 +254,6 @@ export function ExercisePlayer({ exercise, onAnswer }: Props) {
   );
 }
 
-function softEq(a: string, b: string) {
-  return a.trim().toLowerCase().replace(/\?$/, "") === b.trim().toLowerCase().replace(/\?$/, "");
-}
-
 function BuildSentence({
   exercise,
   tokens,
@@ -298,7 +295,7 @@ function BuildSentence({
 
   const check = () => {
     const answer = built.join(" ");
-    const ok = matchesRomanized(answer, correctAnswers);
+    const ok = matchesBuild(answer, correctAnswers);
     onSubmit(answer, ok);
   };
 

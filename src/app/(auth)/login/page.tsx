@@ -54,8 +54,9 @@ export default function LoginPage() {
         disabled={pending}
         onClick={() =>
           start(async () => {
-            await loginAsGuest();
-            router.push("/onboarding");
+            const res = await loginAsGuest();
+            if (res.error) setError(res.error);
+            else router.push("/onboarding");
           })
         }
       >
