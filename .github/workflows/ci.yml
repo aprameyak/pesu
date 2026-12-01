@@ -25,3 +25,6 @@ jobs:
       - run: npx prisma db push
       - run: npm run db:seed
       - run: npm run test:progress
+      - run: npm run test:limiter
+      - run: npm run test:orders
+      - run: npm run test:smoke

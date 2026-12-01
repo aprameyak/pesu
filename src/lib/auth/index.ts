@@ -2,7 +2,7 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { ipFromHeaders, ipRules, reserve } from "@/lib/rate-limit";
+import { count, identityFromHeaders, record, reserve, whoRules } from "@/lib/rate-limit";
 
 declare module "next-auth" {
   interface Session {
@@ -24,6 +24,15 @@ declare module "next-auth" {
 
 const LOGIN_WINDOW_MS = 10 * 60_000;
 const GUEST_WINDOW_MS = 10 * 60_000;
+const EMAIL_FAILURE_BACKSTOP = 100;
+
+const PLACEHOLDER_SECRETS = ["generate-a-long-random-secret", "changeme", "secret"];
+if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || PLACEHOLDER_SECRETS.includes(secret) || secret.length < 16) {
+    throw new Error("AUTH_SECRET is missing or still a placeholder");
+  }
+}
 
 class RateLimited extends CredentialsSignin {
   code = "rate_limited";
@@ -75,25 +84,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = String(credentials?.password || "").slice(0, 200);
         if (!email || !password) return null;
 
-        const ip = ipFromHeaders(request.headers);
+        const who = identityFromHeaders(request.headers);
+        const failureKey = `login:failures:${email}`;
+        const hardened = count(failureKey, LOGIN_WINDOW_MS) >= EMAIL_FAILURE_BACKSTOP;
         const release = reserve(
           [
-            ...(ip
-              ? [
-                  { key: `login:${ip}:${email}`, limit: 8 },
-                  { key: `login:ip:${ip}`, limit: 40 },
-                ]
-              : []),
-            { key: `login:email:${email}`, limit: 100 },
+            { key: `login:${who}:${email}`, limit: hardened ? 2 : 8 },
+            { key: `login:${who}`, limit: who === "none" ? 400 : 40 },
           ],
           LOGIN_WINDOW_MS
         );
         if (!release) throw new RateLimited();
 
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user?.passwordHash) return null;
-        const valid = await compare(password, user.passwordHash);
-        if (!valid) return null;
+        const valid = user?.passwordHash ? await compare(password, user.passwordHash) : false;
+        if (!user || !valid) {
+          if (user) record(failureKey, LOGIN_WINDOW_MS);
+          return null;
+        }
         release();
 
         return {
@@ -111,8 +119,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: "Guest",
       credentials: {},
       async authorize(_credentials, request) {
-        const ip = ipFromHeaders(request.headers);
-        if (!reserve(ipRules("guest", ip, 20, 300), GUEST_WINDOW_MS)) throw new RateLimited();
+        const who = identityFromHeaders(request.headers);
+        if (!reserve(whoRules("guest", who, 20, 6000), GUEST_WINDOW_MS)) throw new RateLimited();
 
         const guest = await prisma.user.create({
           data: {
