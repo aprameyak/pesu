@@ -5,16 +5,18 @@ import { AuthError } from "next-auth";
 import { prisma } from "@/lib/db";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { trackEvent } from "@/lib/analytics";
-import { ensureLessonAvailable, recordConceptAttempt, type MasteryDimension } from "@/lib/mastery";
+import { recordConceptAttempt, type MasteryDimension } from "@/lib/mastery";
 import { dimensionFor, gradeExercise, isDimension } from "@/lib/grading";
 import { finishLesson, type Finished } from "@/lib/lesson-completion";
-import { allow, clientKey } from "@/lib/rate-limit";
+import { allow, clientIp, ipRules, reserve } from "@/lib/rate-limit";
 import { parseJsonArray } from "@/lib/utils";
 
 const TAMIL_LEVELS = ["none", "few_words", "understand_some", "understand_conversations"];
 const SESSION_WINDOW_MS = 2 * 60 * 60_000;
-const AUTH_LIMIT = 10;
 const AUTH_WINDOW_MS = 10 * 60_000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ANSWER_LIMIT = 150;
+const ANSWER_WINDOW_MS = 60_000;
 
 export async function registerUser(formData: FormData) {
   const email = String(formData.get("email") || "")
@@ -23,11 +25,11 @@ export async function registerUser(formData: FormData) {
   const password = String(formData.get("password") || "");
   const name = String(formData.get("name") || "").trim().slice(0, 60);
 
-  if (!allow(`register:${await clientKey()}`, 5, AUTH_WINDOW_MS)) {
+  if (!reserve(ipRules("register", await clientIp(), 10, 300), AUTH_WINDOW_MS)) {
     return { error: "Too many attempts. Try again later." };
   }
-  if (!email || email.length > 254 || password.length < 6 || password.length > 200) {
-    return { error: "Email and password (6+ chars) required" };
+  if (!EMAIL_PATTERN.test(email) || email.length > 254 || password.length < 6 || password.length > 200) {
+    return { error: "A valid email and a password of 6+ characters are required" };
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -35,9 +37,15 @@ export async function registerUser(formData: FormData) {
 
   const passwordHash = await hash(password, 10);
 
-  const user = await prisma.user.create({
-    data: { email, passwordHash, name: name || email.split("@")[0], role: "learner" },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: { email, passwordHash, name: name || email.split("@")[0], role: "learner" },
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") return { error: "Email already registered" };
+    throw e;
+  }
 
   const firstLesson = await prisma.lesson.findFirst({
     where: { published: true, unit: { published: true } },
@@ -63,24 +71,28 @@ export async function loginUser(formData: FormData) {
     .toLowerCase()
     .trim();
   const password = String(formData.get("password") || "");
-  if (!allow(`login:${await clientKey()}:${email}`, AUTH_LIMIT, AUTH_WINDOW_MS)) {
-    return { error: "Too many attempts. Try again later." };
-  }
   try {
     await signIn("credentials", { email, password, redirect: false });
     return { ok: true };
   } catch (e) {
-    if (e instanceof AuthError) return { error: "Invalid email or password" };
+    if (e instanceof AuthError) {
+      if ((e as { code?: string }).code === "rate_limited") {
+        return { error: "Too many attempts. Try again later." };
+      }
+      return { error: "Invalid email or password" };
+    }
     throw e;
   }
 }
 
 export async function loginAsGuest() {
-  if (!allow(`guest:${await clientKey()}`, 10, AUTH_WINDOW_MS)) {
-    return { error: "Too many attempts. Try again later." };
+  try {
+    await signIn("guest", { redirect: false });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof AuthError) return { error: "Too many attempts. Try again later." };
+    throw e;
   }
-  await signIn("guest", { redirect: false });
-  return { ok: true };
 }
 
 export async function logoutUser() {
@@ -102,47 +114,60 @@ export async function completeOnboarding(data: {
   const goal = Number.isInteger(data.dailyGoalXp) ? Number(data.dailyGoalXp) : 50;
   const dailyGoalXp = Math.min(500, Math.max(10, goal));
 
-  const claim = await prisma.user.updateMany({
-    where: { id: session.user.id, onboardingDone: false },
-    data: {
-      onboardingDone: true,
-      tamilLevel,
-      ...(name ? { name } : {}),
-      dailyGoalXp,
-    },
-  });
-  if (claim.count === 0) return { ok: true };
-
-  if (tamilLevel === "understand_conversations" || tamilLevel === "understand_some") {
-    const lessons = await prisma.lesson.findMany({
-      where: { published: true, unit: { slug: "survival", published: true } },
-      orderBy: { order: "asc" },
+  const userId = session.user.id;
+  const applied = await prisma.$transaction(async (tx) => {
+    const claim = await tx.user.updateMany({
+      where: { id: userId, onboardingDone: false },
+      data: {
+        onboardingDone: true,
+        tamilLevel,
+        ...(name ? { name } : {}),
+        dailyGoalXp,
+      },
     });
+    if (claim.count === 0) return false;
 
-    const skip = tamilLevel === "understand_conversations" ? 2 : 1;
-    for (let i = 0; i < lessons.length; i++) {
-      const where = { userId_lessonId: { userId: session.user.id, lessonId: lessons[i].id } };
-      const existing = await prisma.userLessonProgress.findUnique({ where });
-      if (i < skip) {
-        if (existing?.status === "completed") continue;
-        await prisma.userLessonProgress.upsert({
-          where,
-          create: {
-            userId: session.user.id,
-            lessonId: lessons[i].id,
-            status: "completed",
-            completedAt: new Date(),
-            score: 1,
-            accuracy: 1,
-            xpEarned: 0,
-          },
-          update: { status: "completed", completedAt: new Date(), score: 1, accuracy: 1 },
-        });
-      } else if (i === skip) {
-        await ensureLessonAvailable(session.user.id, lessons[i].id);
+    if (tamilLevel === "understand_conversations" || tamilLevel === "understand_some") {
+      const lessons = await tx.lesson.findMany({
+        where: { published: true, unit: { slug: "survival", published: true } },
+        orderBy: { order: "asc" },
+      });
+
+      const skip = tamilLevel === "understand_conversations" ? 2 : 1;
+      for (let i = 0; i < lessons.length; i++) {
+        const where = { userId_lessonId: { userId, lessonId: lessons[i].id } };
+        const existing = await tx.userLessonProgress.findUnique({ where });
+        if (i < skip) {
+          if (existing?.status === "completed") continue;
+          await tx.userLessonProgress.upsert({
+            where,
+            create: {
+              userId,
+              lessonId: lessons[i].id,
+              status: "completed",
+              completedAt: new Date(),
+              score: 1,
+              accuracy: 1,
+              xpEarned: 0,
+            },
+            update: { status: "completed", completedAt: new Date(), score: 1, accuracy: 1 },
+          });
+        } else if (i === skip) {
+          await tx.userLessonProgress.upsert({
+            where,
+            create: { userId, lessonId: lessons[i].id, status: "available" },
+            update: {},
+          });
+          await tx.userLessonProgress.updateMany({
+            where: { userId, lessonId: lessons[i].id, status: "locked" },
+            data: { status: "available" },
+          });
+        }
       }
     }
-  }
+    return true;
+  });
+  if (!applied) return { ok: true };
 
   await trackEvent("onboarding_completed", session.user.id, { tamilLevel });
 
@@ -152,6 +177,10 @@ export async function completeOnboarding(data: {
 export async function startLesson(lessonId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
+
+  if (typeof lessonId !== "string") return { error: "Invalid request" };
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
+  if (!lesson || !lesson.published) return { error: "Lesson not found" };
 
   const existing = await prisma.userLessonProgress.findUnique({
     where: { userId_lessonId: { userId: session.user.id, lessonId } },
@@ -195,6 +224,9 @@ export async function submitExerciseAnswer(data: {
   if (typeof data?.exerciseId !== "string" || typeof data.lessonId !== "string") {
     return { error: "Invalid request" };
   }
+  if (!allow(`answer:${session.user.id}`, ANSWER_LIMIT, ANSWER_WINDOW_MS)) {
+    return { error: "Too many answers. Slow down." };
+  }
   if (!isDimension(data.dimension)) return { error: "Invalid request" };
   const answer = typeof data.answer === "string" ? data.answer.slice(0, 500) : "";
   const timeMs =
@@ -202,8 +234,13 @@ export async function submitExerciseAnswer(data: {
       ? Math.min(3_600_000, Math.max(0, Math.round(data.timeMs)))
       : undefined;
 
-  const exercise = await prisma.exercise.findUnique({ where: { id: data.exerciseId } });
-  if (!exercise || exercise.lessonId !== data.lessonId) return { error: "Exercise not found" };
+  const exercise = await prisma.exercise.findUnique({
+    where: { id: data.exerciseId },
+    include: { lesson: { select: { published: true } } },
+  });
+  if (!exercise || exercise.lessonId !== data.lessonId || !exercise.lesson.published) {
+    return { error: "Exercise not found" };
+  }
 
   const access = await prisma.userLessonProgress.findUnique({
     where: { userId_lessonId: { userId: session.user.id, lessonId: data.lessonId } },
@@ -212,6 +249,13 @@ export async function submitExerciseAnswer(data: {
 
   const correct = gradeExercise(exercise, answer) ?? data.correct === true;
   const dimension = dimensionFor(exercise.type) ?? data.dimension;
+
+  const listeningBefore =
+    dimension === "listening"
+      ? await prisma.exerciseAttempt.count({
+          where: { userId: session.user.id, exerciseId: data.exerciseId },
+        })
+      : 0;
 
   await prisma.exerciseAttempt.create({
     data: {
@@ -236,7 +280,7 @@ export async function submitExerciseAnswer(data: {
     });
   }
 
-  if (dimension === "listening") {
+  if (dimension === "listening" && listeningBefore === 0) {
     await prisma.user.update({
       where: { id: session.user.id },
       data: { listeningDone: { increment: 1 } },
@@ -266,7 +310,13 @@ export async function submitReviewAnswer(data: {
 }) {
   const session = await auth();
   if (!session?.user?.id) return { error: "Not signed in" };
-  if (!data.conceptKey) return { error: "Missing concept" };
+  if (typeof data?.conceptKey !== "string" || !data.conceptKey || data.conceptKey.length > 120) {
+    return { error: "Missing concept" };
+  }
+  if (typeof data.remembered !== "boolean") return { error: "Invalid request" };
+  if (!allow(`answer:${session.user.id}`, ANSWER_LIMIT, ANSWER_WINDOW_MS)) {
+    return { error: "Too many answers. Slow down." };
+  }
 
   await recordConceptAttempt({
     userId: session.user.id,
@@ -284,10 +334,13 @@ export async function submitReviewAnswer(data: {
 }
 
 export async function requestPasswordReset(email: string) {
-  if (!allow(`reset:${await clientKey()}`, 5, AUTH_WINDOW_MS)) return { ok: true };
-  const user = await prisma.user.findUnique({
-    where: { email: String(email || "").toLowerCase().trim() },
-  });
+  const address = String(email || "").toLowerCase().trim().slice(0, 254);
+  const rules = [
+    ...ipRules("reset", await clientIp(), 5, 100),
+    { key: `reset:email:${address}`, limit: 5 },
+  ];
+  if (!reserve(rules, AUTH_WINDOW_MS)) return { ok: true };
+  const user = await prisma.user.findUnique({ where: { email: address } });
   if (!user) return { ok: true };
   const token = crypto.randomUUID();
   await prisma.passwordResetToken.create({
@@ -305,9 +358,14 @@ export async function requestPasswordReset(email: string) {
 }
 
 export async function resetPassword(token: string, password: string) {
+  if (typeof token !== "string" || token.length === 0 || token.length > 100) {
+    return { error: "Invalid or expired token" };
+  }
+  if (typeof password !== "string" || password.length < 6 || password.length > 200) {
+    return { error: "Password must be 6 to 200 characters" };
+  }
   const row = await prisma.passwordResetToken.findUnique({ where: { token } });
   if (!row || row.used || row.expires < new Date()) return { error: "Invalid or expired token" };
-  if (password.length < 6 || password.length > 200) return { error: "Password too short" };
   const claim = await prisma.passwordResetToken.updateMany({
     where: { id: row.id, used: false },
     data: { used: true },

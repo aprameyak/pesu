@@ -1,7 +1,8 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { ipFromHeaders, ipRules, reserve } from "@/lib/rate-limit";
 
 declare module "next-auth" {
   interface Session {
@@ -19,6 +20,13 @@ declare module "next-auth" {
     isGuest: boolean;
     onboardingDone: boolean;
   }
+}
+
+const LOGIN_WINDOW_MS = 10 * 60_000;
+const GUEST_WINDOW_MS = 10 * 60_000;
+
+class RateLimited extends CredentialsSignin {
+  code = "rate_limited";
 }
 
 const ROLE_SYNC_MS = 60_000;
@@ -59,17 +67,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const email = String(credentials?.email || "")
           .toLowerCase()
-          .trim();
-        const password = String(credentials?.password || "");
+          .trim()
+          .slice(0, 254);
+        const password = String(credentials?.password || "").slice(0, 200);
         if (!email || !password) return null;
+
+        const ip = ipFromHeaders(request.headers);
+        const release = reserve(
+          [
+            ...(ip
+              ? [
+                  { key: `login:${ip}:${email}`, limit: 8 },
+                  { key: `login:ip:${ip}`, limit: 40 },
+                ]
+              : []),
+            { key: `login:email:${email}`, limit: 100 },
+          ],
+          LOGIN_WINDOW_MS
+        );
+        if (!release) throw new RateLimited();
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user?.passwordHash) return null;
         const valid = await compare(password, user.passwordHash);
         if (!valid) return null;
+        release();
 
         return {
           id: user.id,
@@ -85,7 +110,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       id: "guest",
       name: "Guest",
       credentials: {},
-      async authorize() {
+      async authorize(_credentials, request) {
+        const ip = ipFromHeaders(request.headers);
+        if (!reserve(ipRules("guest", ip, 20, 300), GUEST_WINDOW_MS)) throw new RateLimited();
+
         const guest = await prisma.user.create({
           data: {
             name: "Guest",

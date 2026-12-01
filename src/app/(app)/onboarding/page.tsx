@@ -32,6 +32,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [level, setLevel] = useState<string>("none");
   const [name, setName] = useState("");
+  const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   return (
@@ -73,14 +74,25 @@ export default function OnboardingPage() {
         />
       </label>
 
+      {error && <p className="mt-4 text-sm text-coral">{error}</p>}
+
       <button
         type="button"
         className="btn-primary mt-8 w-full"
         disabled={pending}
         onClick={() =>
           start(async () => {
-            await completeOnboarding({ tamilLevel: level, name: name || undefined });
-            router.push("/dashboard");
+            setError("");
+            try {
+              const res = await completeOnboarding({ tamilLevel: level, name: name || undefined });
+              if (res.error) {
+                setError(res.error);
+                return;
+              }
+              router.push("/dashboard");
+            } catch {
+              setError("Could not save. Try again.");
+            }
           })
         }
       >
