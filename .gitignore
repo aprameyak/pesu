@@ -48,5 +48,3 @@ next-env.d.ts
 *.db-journal
 /storage/audio/*
 !/storage/audio/.gitkeep
-/public/audio/cache/*
-!/public/audio/cache/.gitkeep

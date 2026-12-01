@@ -49,21 +49,29 @@ export async function POST(req: Request) {
   const audioAssetId = typeof body.audioAssetId === "string" ? body.audioAssetId : "";
   const forceRegenerate = body.forceRegenerate === true && session.user.role === "admin";
 
+  const isAdmin = session.user.role === "admin";
+  const present = (result: Awaited<ReturnType<typeof tamilSpeech.getAudioForText>>) =>
+    NextResponse.json(
+      isAdmin || !result.errorMessage ? result : { ...result, errorMessage: "Audio unavailable" }
+    );
+
   try {
     if (audioAssetId) {
       const result = await tamilSpeech.getAudio(audioAssetId, forceRegenerate);
-      return NextResponse.json(result);
+      if (!result) return NextResponse.json({ error: "Audio asset not found" }, { status: 404 });
+      return present(result);
     }
     if (ttsText) {
       if (ttsText.length > MAX_TEXT || !(await isKnownText(ttsText))) {
         return NextResponse.json({ error: "Unknown text" }, { status: 400 });
       }
-      const result = await tamilSpeech.getAudioForText({ text: ttsText, forceRegenerate });
-      return NextResponse.json(result);
+      return present(await tamilSpeech.getAudioForText({ text: ttsText, forceRegenerate }));
     }
     return NextResponse.json({ error: "ttsText or audioAssetId required" }, { status: 400 });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "Audio error";
-    return NextResponse.json({ error: message, status: "failed", publicUrl: "" }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { error: "Audio unavailable", status: "failed", publicUrl: "" },
+      { status: 500 }
+    );
   }
 }

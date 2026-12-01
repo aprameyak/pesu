@@ -36,7 +36,9 @@ SARVAM_TTS_SPEAKER=kavitha
 SARVAM_TTS_LANGUAGE=ta-IN
 ```
 
-No key: lessons work; generate audio later from Admin. Password reset has no email sender; in development the UI shows a local reset link.
+No key: lessons work; generate audio later from Admin. Generated audio is stored in `storage/audio` and served to signed-in users through `/api/audio/file/`, so that folder has to be writable and persistent where you deploy. Password reset has no email sender; in development the UI shows a local reset link.
+
+Before deploying, replace the placeholder `AUTH_SECRET` in `.env` with a long random value (`openssl rand -base64 32`). Rate limits are kept in memory per server instance.
 
 Practice (`/practice`) drills published words and phrases by meaning, with pick, reverse-pick and type modes. It does not change XP or the review queue. The Progress page lists weakest words and has a theme picker.
 
