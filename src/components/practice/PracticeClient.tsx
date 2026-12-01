@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn, shuffle } from "@/lib/utils";
 import { matchesRomanized, softNormalize } from "@/lib/romanization";
-import { nearMeaning } from "@/lib/near-meanings";
+import { nearMeaning, sameMeaning } from "@/lib/near-meanings";
 
 export type PracticeItem = {
   id: string;
@@ -107,7 +107,7 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
     else if (mode === "reverse") correct = value === item.romanized;
     else {
       const accepted = items
-        .filter((i) => i.english === item.english)
+        .filter((i) => sameMeaning(i.english, item.english))
         .flatMap((i) => [i.romanized, ...(i.alternates ?? [])]);
       const typedKey = softNormalize(value);
       if (accepted.some((a) => softNormalize(a) === typedKey)) correct = true;

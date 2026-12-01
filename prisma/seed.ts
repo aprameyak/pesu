@@ -275,7 +275,7 @@ async function main() {
       ttsText: "வணக்கம்",
       promptText: "What does this mean?",
       correctAnswers: ["Hello", "Hello / greetings", "Hi", "Greetings"],
-      options: ["Hello", "Thank you", "Where?", "Okay"],
+      options: ["Hello", "Thank you", "Goodbye", "Sorry"],
       conceptKeys: ["vocab:vanakkam"],
     }),
     ex(2, "english_to_tamil", {
@@ -316,7 +316,7 @@ async function main() {
       ttsText: "நன்றி",
       promptText: "What does the speaker mean?",
       correctAnswers: ["Thank you"],
-      options: ["Thank you", "Hello", "Yes", "I don't know"],
+      options: ["Thank you", "Hello", "Goodbye", "Sorry"],
       conceptKeys: ["vocab:nandri"],
     }),
   ];
@@ -372,7 +372,7 @@ async function main() {
       promptTamil: "ஆமா",
       ttsText: "ஆமா",
       correctAnswers: ["Yes"],
-      options: ["Yes", "No", "Okay", "What?"],
+      options: ["Yes", "No", "Okay", "Thank you"],
       conceptKeys: ["vocab:aama"],
     }),
     ex(3, "tamil_to_english", {
@@ -380,7 +380,7 @@ async function main() {
       promptTamil: "இல்ல",
       ttsText: "இல்ல",
       correctAnswers: ["No", "No / not", "Not"],
-      options: ["Yes", "No", "Thank you", "Please"],
+      options: ["Yes", "No", "Thank you", "Hello"],
       conceptKeys: ["vocab:illa"],
     }),
     ex(4, "english_to_tamil", {
@@ -472,7 +472,7 @@ async function main() {
     ex(2, "english_to_tamil", {
       promptEnglish: "Thank you",
       correctAnswers: ["Nandri"],
-      options: ["Nandri", "Vanakkam", "Aama", "Enga"],
+      options: ["Nandri", "Vanakkam", "Aama", "Illa"],
       conceptKeys: ["vocab:nandri"],
     }),
     ex(3, "word_matching", {
@@ -562,7 +562,7 @@ async function main() {
       promptTamil: "எங்க?",
       ttsText: "எங்க",
       correctAnswers: ["Where", "Where?"],
-      options: ["Where", "What", "Who", "Why"],
+      options: ["Where", "What", "Who", "Thank you"],
       conceptKeys: ["vocab:enga"],
     }),
     ex(5, "english_to_tamil", {

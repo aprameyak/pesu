@@ -22,6 +22,8 @@ const GROUPS = [
   ["It's very sunny today.", "It is very hot today."],
   ["Stand / stop", "Stop", "Nillu", "Niruthunga"],
   ["It's nice.", "It is very good.", "The food is very good."],
+  ["Child", "Son", "Daughter", "Kuzhanthai", "Magan", "Magal"],
+  ["Money", "Rupee", "Kaasu", "Roopaai"],
 ].map((group) => group.map(clean));
 
 function inside(small: string, big: string) {
@@ -34,4 +36,16 @@ export function nearMeaning(a: string, b: string) {
   if (x === y) return true;
   if (GROUPS.some((group) => group.includes(x) && group.includes(y))) return true;
   return inside(x, y) || inside(y, x);
+}
+
+function alternatives(input: string) {
+  return input
+    .split("/")
+    .map(clean)
+    .filter(Boolean);
+}
+
+export function sameMeaning(a: string, b: string) {
+  const other = alternatives(b);
+  return alternatives(a).some((x) => other.includes(x));
 }

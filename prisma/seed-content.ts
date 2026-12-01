@@ -82,8 +82,6 @@ function tiles(text: string) {
   return words(text).map((t) => t.toLowerCase());
 }
 
-const FLEXIBLE_ORDER = new Set(["ithu enna", "ithu evvalavu", "avanga yaaru"]);
-
 const FILLER_TILES = new Set([
   "romba",
   "konjam",
@@ -103,16 +101,8 @@ const FILLER_TILES = new Set([
   "anga",
 ]);
 
-function buildAnswers(romanized: string) {
-  const text = romanized.trim();
-  const parts = words(text);
-  const key = parts.join(" ").toLowerCase();
-  if (parts.length === 2 && FLEXIBLE_ORDER.has(key)) {
-    const mark = /[?.!]$/.exec(text)?.[0] ?? "";
-    const first = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
-    return [text, `${first} ${parts[0].toLowerCase()}${mark}`];
-  }
-  return [text];
+export function buildAnswers(romanized: string, orders: string[] = []) {
+  return [romanized.trim(), ...orders];
 }
 
 function otherTiles(pool: string[], own: string[], offset: number) {
@@ -476,7 +466,7 @@ function buildRows(
       promptEnglish: ph.english,
       promptText: "Build the sentence",
       tokens: [...own, ...extra],
-      correctAnswers: buildAnswers(ph.romanized),
+      correctAnswers: buildAnswers(ph.romanized, ph.orders),
       conceptKeys: [patternKey],
     });
   });
@@ -532,7 +522,7 @@ function buildRows(
           promptEnglish: line.english,
           promptText: "Build your reply",
           tokens: [...own, ...extra],
-          correctAnswers: buildAnswers(line.romanized),
+          correctAnswers: buildAnswers(line.romanized, line.orders),
           conceptKeys: [`dialogue:${d.slug}`],
         });
       });
