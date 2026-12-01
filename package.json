@@ -14,9 +14,12 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "promote": "tsx prisma/promote.ts",
+    "reset-link": "tsx prisma/reset-link.ts",
     "test:progress": "tsx scripts/progress-test.ts",
     "test:limiter": "tsx scripts/limiter-test.ts",
     "test:orders": "tsx scripts/build-orders-test.ts",
+    "test:callback": "tsx scripts/callback-url-test.ts",
+    "test:typing": "tsx scripts/typing-test.ts",
     "test:smoke": "tsx scripts/smoke-test.ts",
     "db:reset": "tsx prisma/seed-guard.ts && prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
