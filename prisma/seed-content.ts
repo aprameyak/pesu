@@ -71,6 +71,14 @@ function words(text: string) {
     .filter(Boolean);
 }
 
+function spoken(text: string) {
+  return text.trim().split(/\s+/).filter(Boolean);
+}
+
+function loose(token: string) {
+  return token.charAt(0).toLowerCase() + token.slice(1);
+}
+
 export async function seedContent(courseId: string) {
   const allWords = UNIT_CONTENT.flatMap((u) => u.lessons.flatMap((l) => l.words));
   const allPhrases = UNIT_CONTENT.flatMap((u) => u.lessons.flatMap((l) => l.phrases));
@@ -403,16 +411,16 @@ function buildRows(
     return n >= 2 && n <= 6;
   });
   buildable.slice(0, 2).forEach((ph, i) => {
-    const own = words(ph.romanized);
-    const ownLower = own.map((t) => t.toLowerCase());
+    const own = spoken(ph.romanized);
+    const ownLower = words(ph.romanized).map((t) => t.toLowerCase());
     const extraPool = allExtraTokens(phrases, ph).filter((t) => !ownLower.includes(t.toLowerCase()));
-    const extra = extraPool.length && own.length > 2 ? [extraPool[(i * 2) % extraPool.length]] : [];
+    const extra = extraPool.length && own.length > 2 ? [loose(extraPool[(i * 2) % extraPool.length])] : [];
     push({
       type: "build_sentence",
       promptEnglish: ph.english,
       promptText: "Build the sentence",
       tokens: [...own, ...extra],
-      correctAnswers: [own.join(" ")],
+      correctAnswers: [ph.romanized.trim()],
       conceptKeys: [patternKey],
     });
   });
@@ -460,19 +468,19 @@ function buildRows(
       })
       .slice(0, 2)
       .forEach((line, i) => {
-        const own = words(line.romanized);
-        const ownLower = own.map((t) => t.toLowerCase());
+        const own = spoken(line.romanized);
+        const ownLower = words(line.romanized).map((t) => t.toLowerCase());
         const extraPool = d.lines
           .filter((l) => l !== line)
           .flatMap((l) => words(l.romanized))
           .filter((t) => !ownLower.includes(t.toLowerCase()));
-        const extra = extraPool.length && own.length > 2 ? [extraPool[(i + 1) % extraPool.length]] : [];
+        const extra = extraPool.length && own.length > 2 ? [loose(extraPool[(i + 1) % extraPool.length])] : [];
         push({
           type: "build_sentence",
           promptEnglish: line.english,
           promptText: "Build your reply",
           tokens: [...own, ...extra],
-          correctAnswers: [own.join(" ")],
+          correctAnswers: [line.romanized.trim()],
           conceptKeys: [`dialogue:${d.slug}`],
         });
       });

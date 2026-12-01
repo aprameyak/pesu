@@ -1,7 +1,6 @@
-import "./seed-guard";
+import { isLocalDatabase } from "./seed-guard";
 import { hash } from "bcryptjs";
 import { prisma } from "../src/lib/db";
-import { isAdminEmail } from "../src/lib/auth";
 import { seedContent } from "./seed-content";
 
 type ExType =
@@ -98,36 +97,39 @@ async function main() {
     });
   }
 
-  const adminEmail = "admin@pesu.app";
-  const adminHash = await hash("pesu-admin-123", 10);
-  await prisma.user.upsert({
-    where: { email: adminEmail },
-    create: {
-      email: adminEmail,
-      passwordHash: adminHash,
-      name: "Admin",
-      role: isAdminEmail(adminEmail) ? "admin" : "admin",
-      onboardingDone: true,
-      tamilLevel: "none",
-    },
-    update: {
-      passwordHash: adminHash,
-      role: "admin",
-    },
-  });
+  const localDb = isLocalDatabase();
+  if (localDb) {
+    const adminEmail = "admin@pesu.app";
+    const adminHash = await hash("pesu-admin-123", 10);
+    await prisma.user.upsert({
+      where: { email: adminEmail },
+      create: {
+        email: adminEmail,
+        passwordHash: adminHash,
+        name: "Admin",
+        role: "admin",
+        onboardingDone: true,
+        tamilLevel: "none",
+      },
+      update: {
+        passwordHash: adminHash,
+        role: "admin",
+      },
+    });
 
-  const learnerHash = await hash("demo1234", 10);
-  await prisma.user.upsert({
-    where: { email: "demo@pesu.app" },
-    create: {
-      email: "demo@pesu.app",
-      passwordHash: learnerHash,
-      name: "Demo Learner",
-      role: "learner",
-      onboardingDone: false,
-    },
-    update: { passwordHash: learnerHash },
-  });
+    const learnerHash = await hash("demo1234", 10);
+    await prisma.user.upsert({
+      where: { email: "demo@pesu.app" },
+      create: {
+        email: "demo@pesu.app",
+        passwordHash: learnerHash,
+        name: "Demo Learner",
+        role: "learner",
+        onboardingDone: false,
+      },
+      update: { passwordHash: learnerHash },
+    });
+  }
 
   const course = await prisma.course.upsert({
     where: { slug: "spoken-tamil" },
@@ -149,9 +151,9 @@ async function main() {
     { slug: "people", title: "People & Family", description: "I, you, he, she, we, they — and family words in real sentences.", stage: 2, order: 1, published: true, status: "published" },
     { slug: "patterns", title: "Basic Sentence Patterns", description: "Reusable structures you can remix.", stage: 3, order: 2, published: true, status: "published" },
     { slug: "questions", title: "Questions", description: "What, where, who, why, when, how — conversationally.", stage: 4, order: 3, published: true, status: "published" },
-    { slug: "food", title: "Food", description: "Hungry, thirsty, want, like, and mealtime talk.", stage: 5, order: 4, published: true, status: "published" },
+    { slug: "food", title: "Food", description: "Meals, drinks, fruit, vegetables and the kitchen.", stage: 5, order: 4, published: true, status: "published" },
     { slug: "home", title: "Home & Family", description: "Household conversations heritage learners hear every day.", stage: 6, order: 5, published: true, status: "published" },
-    { slug: "daily", title: "Daily Life", description: "Work, school, going, coming, calling, sleeping.", stage: 7, order: 6, published: true, status: "published" },
+    { slug: "daily", title: "Daily Life", description: "Going and coming, places, feelings, shopping, the body and getting around.", stage: 7, order: 6, published: true, status: "published" },
     { slug: "descriptions", title: "Descriptions", description: "Size, quality, colors, numbers, quantities.", stage: 8, order: 7, published: true, status: "published" },
     { slug: "time", title: "Time", description: "Today, tomorrow, morning, later — scheduling talk.", stage: 9, order: 8, published: true, status: "published" },
     { slug: "conversations", title: "Real Conversations", description: "Full exchanges you can understand and reconstruct.", stage: 10, order: 9, published: true, status: "published" },
@@ -692,8 +694,8 @@ async function main() {
     ex(6, "build_sentence", {
       promptEnglish: "I understand",
       promptText: "Build the reply",
-      tokens: ["Puriyuthu", "Puriyala", "Theriyaathu"],
-      correctAnswers: ["Puriyuthu"],
+      tokens: ["puriyuthu", "Enakkup"],
+      correctAnswers: ["Enakkup puriyuthu"],
       conceptKeys: ["vocab:puriyuthu"],
     }),
     ex(7, "listening_meaning", {
@@ -758,8 +760,10 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log("Admin: admin@pesu.app / pesu-admin-123");
-  console.log("Demo:  demo@pesu.app / demo1234");
+  if (localDb) {
+    console.log("Admin: admin@pesu.app / pesu-admin-123");
+    console.log("Demo:  demo@pesu.app / demo1234");
+  }
 }
 
 main()

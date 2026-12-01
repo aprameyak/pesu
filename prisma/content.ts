@@ -136,7 +136,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("manaivi", "Manaivi", "மனைவி", "Wife", "family", { notes: "A formal word." }),
           w("magan", "Magan", "மகன்", "Son", "family"),
           w("magal", "Magal", "மகள்", "Daughter", "family"),
-          w("kuzhanthai", "Kuzhanthai", "குழந்தை", "Child", "family", { notes: "Everyday speech often says kozhandha." }),
+          w("kuzhanthai", "Kuzhanthai", "குழந்தை", "Child", "family", { notes: "Everyday speech often says kozhantha." }),
         ],
         phrases: [],
       },
@@ -843,7 +843,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("romba", "Romba", "ரொம்ப", "Very", "descriptions", { notes: "Also used to mean a lot.", formal: "Migavum", formalScript: "மிகவும்" }),
           w("konjam", "Konjam", "கொஞ்சம்", "A little", "descriptions"),
           w("niraiya", "Niraiya", "நிறைய", "Plenty / many", "descriptions"),
-          w("soodu", "Soodu", "சூடு", "Heat", "descriptions"),
+          w("soodu", "Soodu", "சூடு", "Hot / heat", "descriptions"),
           w("kulir", "Kulir", "குளிர்", "Cold", "descriptions"),
         ],
         phrases: [],
@@ -893,7 +893,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         title: "Twenty, hundred, thousand",
         description: "Bigger numbers.",
         words: [
-          w("irupathu", "Irupathu", "இருபது", "Twenty", "numbers"),
+          w("irupathu", "Irubathu", "இருபது", "Twenty", "numbers"),
           w("nooru", "Nooru", "நூறு", "Hundred", "numbers"),
           w("aayiram", "Aayiram", "ஆயிரம்", "Thousand", "numbers"),
         ],
@@ -1047,21 +1047,13 @@ export const UNIT_CONTENT: UnitContent[] = [
       },
       {
         slug: "celebrations",
-        title: "Celebrations",
-        description: "Birthday, wedding, festival and song.",
+        title: "Celebrations and stories",
+        description: "Birthday, wedding, festival, song, letter, story and dream.",
         words: [
           w("piranthanaal", "Piranthanaal", "பிறந்தநாள்", "Birthday", "celebrations"),
           w("kalyaanam", "Kalyaanam", "கல்யாணம்", "Wedding", "celebrations", { formal: "Thirumanam", formalScript: "திருமணம்" }),
           w("thiruvizha", "Thiruvizha", "திருவிழா", "Festival", "celebrations"),
           w("paattu", "Paattu", "பாட்டு", "Song", "celebrations", { formal: "Paadal", formalScript: "பாடல்" }),
-        ],
-        phrases: [],
-      },
-      {
-        slug: "stories",
-        title: "Stories and letters",
-        description: "Letter, story and dream.",
-        words: [
           w("kaditham", "Kaditham", "கடிதம்", "Letter", "stories"),
           w("kathai", "Kathai", "கதை", "Story", "stories"),
           w("kanavu", "Kanavu", "கனவு", "Dream", "stories"),
@@ -1183,7 +1175,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           lines: [
             { speaker: "Friend", romanized: "Nee enga irukka?", tamil: "நீ எங்க இருக்க?", english: "Where are you?" },
             { speaker: "You", romanized: "Naan veettula irukken.", tamil: "நான் வீட்டுல இருக்கேன்.", english: "I am at home." },
-            { speaker: "Friend", romanized: "Naalaikku paakkalaam.", tamil: "நாளைக்கு பாக்கலாம்.", english: "Let's see each other tomorrow." },
+            { speaker: "Friend", romanized: "Naalaikku paakkalaam.", tamil: "நாளைக்கு பாக்கலாம்.", english: "Let's see tomorrow." },
             { speaker: "You", romanized: "Sari, appuram pesalaam.", tamil: "சரி, அப்புறம் பேசலாம்.", english: "Okay, let's talk later." },
           ],
           replies: [
