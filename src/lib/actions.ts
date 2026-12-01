@@ -17,6 +17,7 @@ const AUTH_WINDOW_MS = 10 * 60_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_TTS_LENGTH = 400;
 const CONTENT_STATUSES = ["draft", "review", "needs_review", "approved", "published", "archived"];
+const RESET_SWEEP_MS = 60 * 60_000;
 const ANSWER_LIMIT = 150;
 const ANSWER_WINDOW_MS = 60_000;
 
@@ -335,6 +336,19 @@ export async function submitReviewAnswer(data: {
   return { ok: true };
 }
 
+let lastResetSweep = 0;
+
+async function sweepResetTokens() {
+  const now = Date.now();
+  if (now - lastResetSweep < RESET_SWEEP_MS) return;
+  lastResetSweep = now;
+  await prisma.passwordResetToken.deleteMany({
+    where: {
+      OR: [{ expires: { lt: new Date(now) } }, { used: true, createdAt: { lt: new Date(now - RESET_SWEEP_MS) } }],
+    },
+  });
+}
+
 export async function requestPasswordReset(email: string) {
   const address = String(email || "").toLowerCase().trim().slice(0, 254);
   const rules = [
@@ -342,6 +356,7 @@ export async function requestPasswordReset(email: string) {
     { key: `reset:email:${address}`, limit: 5 },
   ];
   if (!reserve(rules, AUTH_WINDOW_MS)) return { ok: true };
+  await sweepResetTokens();
   const user = await prisma.user.findUnique({ where: { email: address } });
   if (!user) return { ok: true };
   const token = crypto.randomUUID();
@@ -421,7 +436,10 @@ export async function updateContentStatus(params: {
   ) {
     return { error: "Invalid content update" };
   }
-  const published = params.published ?? params.status === "published";
+  const published = params.status === "published";
+  if (params.published !== undefined && params.published !== published) {
+    return { error: "Status and published flag disagree" };
+  }
   const data = { status: params.status, published };
   const updated =
     params.entityType === "lesson"
