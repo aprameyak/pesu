@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@/lib/auth";
+import { auth, forgetUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getWeakReviewCount } from "@/lib/mastery";
@@ -11,7 +11,11 @@ export default async function DashboardPage() {
   if (!session?.user?.id) redirect("/login");
   if (!session.user.onboardingDone) redirect("/onboarding");
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  if (!user) {
+    forgetUser(session.user.id);
+    redirect("/login");
+  }
 
   const continueLesson =
     (await prisma.userLessonProgress.findFirst({

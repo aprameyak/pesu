@@ -3,8 +3,11 @@ import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db";
 import {
+  allow,
+  beginAttempt,
   clear,
   count,
+  endAttempt,
   identityFromHeaders,
   record,
   reserve,
@@ -31,6 +34,8 @@ declare module "next-auth" {
 }
 
 const LOGIN_WINDOW_MS = 10 * 60_000;
+const MAX_PARALLEL_LOGINS = 5;
+const DUMMY_HASH = "$2b$10$0Dz/T4NXcPPDuhNGPi3pHOn3tyEHOH8PgauiSfbovcEoRHhjOdmDC";
 const GUEST_WINDOW_MS = 10 * 60_000;
 
 const PLACEHOLDER_SECRETS = ["generate-a-long-random-secret", "changeme", "secret"];
@@ -67,6 +72,33 @@ async function syncedUser(id: string, fresh: boolean): Promise<Synced> {
   }
   syncedUsers.set(id, { at: now, user });
   return user;
+}
+
+export function forgetUser(id: string) {
+  syncedUsers.delete(id);
+}
+
+const GUEST_SWEEP_MS = 60 * 60_000;
+const guestState = globalThis as typeof globalThis & { pesuGuestSweep?: number };
+
+async function sweepGuests() {
+  const now = Date.now();
+  if (now - (guestState.pesuGuestSweep ?? 0) < GUEST_SWEEP_MS) return;
+  guestState.pesuGuestSweep = now;
+  const dayAgo = new Date(now - 24 * 60 * 60_000);
+  const monthAgo = new Date(now - 31 * 24 * 60 * 60_000);
+  await prisma.user.deleteMany({
+    where: {
+      isGuest: true,
+      OR: [
+        { updatedAt: { lt: monthAgo } },
+        {
+          updatedAt: { lt: dayAgo },
+          lessonProgress: { none: { status: { in: ["in_progress", "completed"] } } },
+        },
+      ],
+    },
+  });
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -108,26 +140,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         if (!release) throw new RateLimited();
 
-        const user = await prisma.user.findUnique({ where: { email } });
-        const valid = user?.passwordHash ? await compare(password, user.passwordHash) : false;
-        if (!user || !valid) {
-          if (user) {
-            record(failureKey, LOGIN_WINDOW_MS);
-            await slowDown(count(failureKey, LOGIN_WINDOW_MS));
-          }
-          return null;
+        const others = beginAttempt(failureKey, MAX_PARALLEL_LOGINS);
+        if (others === null) {
+          release();
+          throw new RateLimited();
         }
-        release();
-        clear(failureKey);
+        try {
+          await slowDown(count(failureKey, LOGIN_WINDOW_MS) + others);
+          const user = await prisma.user.findUnique({ where: { email } });
+          const valid = await compare(password, user?.passwordHash ?? DUMMY_HASH);
+          if (!user?.passwordHash || !valid) {
+            if (user) record(failureKey, LOGIN_WINDOW_MS);
+            return null;
+          }
+          release();
+          clear(failureKey);
 
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          isGuest: user.isGuest,
-          onboardingDone: user.onboardingDone,
-        };
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            isGuest: user.isGuest,
+            onboardingDone: user.onboardingDone,
+          };
+        } finally {
+          endAttempt(failureKey);
+        }
       },
     }),
     Credentials({
@@ -136,7 +175,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {},
       async authorize(_credentials, request) {
         const who = identityFromHeaders(request.headers);
-        if (!reserve(whoRules("guest", who, 20, 6000), GUEST_WINDOW_MS)) throw new RateLimited();
+        const hourlyCap = Math.max(1, Number(process.env.GUEST_HOURLY_CAP) || 2000);
+        if (
+          !reserve(whoRules("guest", who, 20, 6000), GUEST_WINDOW_MS) ||
+          !allow("guest:hour", hourlyCap, 60 * 60_000)
+        ) {
+          throw new RateLimited();
+        }
+        await sweepGuests().catch(() => undefined);
 
         const guest = await prisma.user.create({
           data: {

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth, forgetUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +10,11 @@ export default async function ProgressPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  if (!user) {
+    forgetUser(session.user.id);
+    redirect("/login");
+  }
   const completed = await prisma.userLessonProgress.count({
     where: { userId: user.id, status: "completed" },
   });

@@ -7,11 +7,13 @@ const store = globalThis as typeof globalThis & {
   pesuBuckets?: Map<string, Bucket>;
   pesuOwners?: Map<string, Set<string>>;
   pesuDelayed?: { count: number };
+  pesuInflight?: Map<string, number>;
   pesuWarned?: boolean;
 };
 const buckets = (store.pesuBuckets ??= new Map<string, Bucket>());
 const owners = (store.pesuOwners ??= new Map<string, Set<string>>());
 const delayed = (store.pesuDelayed ??= { count: 0 });
+const inflight = (store.pesuInflight ??= new Map<string, number>());
 
 const SWEEP_MS = 60_000;
 const FULL_SWEEP_MS = 5_000;
@@ -20,6 +22,7 @@ const MAX_KEYS_PER_OWNER = 200;
 const EVICT_BATCH = 1_000;
 const MAX_KEY_LENGTH = 320;
 const MAX_DELAYED = 25;
+const MAX_FAILURES_KEPT = 50;
 const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 const PLATFORM_ENV = [
   "VERCEL",
@@ -108,6 +111,25 @@ export function allow(key: string, limit: number, windowMs: number, owner?: stri
 
 export function record(key: string, windowMs: number) {
   allow(key, NO_LIMIT, windowMs);
+  const bucket = buckets.get(key.slice(0, MAX_KEY_LENGTH));
+  if (bucket && bucket.hits.length > MAX_FAILURES_KEPT) {
+    bucket.hits = bucket.hits.slice(-MAX_FAILURES_KEPT);
+  }
+}
+
+export function beginAttempt(key: string, maxParallel: number) {
+  const id = key.slice(0, MAX_KEY_LENGTH);
+  const running = inflight.get(id) ?? 0;
+  if (running >= maxParallel) return null;
+  inflight.set(id, running + 1);
+  return running;
+}
+
+export function endAttempt(key: string) {
+  const id = key.slice(0, MAX_KEY_LENGTH);
+  const running = (inflight.get(id) ?? 0) - 1;
+  if (running <= 0) inflight.delete(id);
+  else inflight.set(id, running);
 }
 
 export function count(key: string, windowMs: number) {

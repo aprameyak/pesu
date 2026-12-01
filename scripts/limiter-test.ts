@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {
   allow,
+  beginAttempt,
   clear,
+  endAttempt,
   count,
   failureDelayMs,
   identityFromHeaders,
@@ -146,5 +148,18 @@ for (let i = 0; i < 60_000; i++) {
   for (let hit = 0; hit < 2; hit++) allow(`fill:${i}`, 2, WINDOW);
 }
 assert.ok(allow("fresh-after-full", 5, WINDOW), "a table full of locked buckets still takes a new key");
+
+assert.equal(beginAttempt("login:fail:a@b.c", 2), 0);
+assert.equal(beginAttempt("login:fail:a@b.c", 2), 1);
+assert.equal(beginAttempt("login:fail:a@b.c", 2), null);
+endAttempt("login:fail:a@b.c");
+assert.equal(beginAttempt("login:fail:a@b.c", 2), 1);
+endAttempt("login:fail:a@b.c");
+endAttempt("login:fail:a@b.c");
+assert.equal(beginAttempt("login:fail:a@b.c", 2), 0);
+endAttempt("login:fail:a@b.c");
+
+for (let i = 0; i < 80; i++) record("login:fail:long@b.c", WINDOW);
+assert.ok(count("login:fail:long@b.c", WINDOW) <= 50);
 
 console.log("limiter ok");
