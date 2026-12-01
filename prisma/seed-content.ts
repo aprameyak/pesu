@@ -1,6 +1,7 @@
 import { prisma } from "../src/lib/db";
+import { nearMeaning } from "../src/lib/near-meanings";
 import { matchesRomanized, softNormalize } from "../src/lib/romanization";
-import { UNIT_CONTENT, type DialogueDef, type LessonDef, type Phrase } from "./content";
+import { UNIT_CONTENT, type DialogueDef, type LessonDef, type Phrase, type Word } from "./content";
 
 type Row = {
   order: number;
@@ -40,34 +41,22 @@ function toData(row: Row) {
   };
 }
 
-const NEAR_MEANINGS = [
-  ["Very", "Plenty / many", "Romba", "Niraiya"],
-  ["Say / tell", "Speak / talk", "Sollu", "Pesu"],
-  ["He", "She", "They", "Avan", "Aval", "Avanga"],
-].map((group) => group.map(softNormalize));
-
-function related(a: string, b: string) {
-  const x = softNormalize(a);
-  const y = softNormalize(b);
-  if (NEAR_MEANINGS.some((group) => group.includes(x) && group.includes(y))) return true;
-  const inside = (small: string, big: string) =>
-    (" " + big + " ").includes(" " + small + " ");
-  return inside(x, y) || inside(y, x);
-}
-
-function pickDistractors(correct: string, pool: string[], count: number, offset: number) {
+function pickDistractors(correct: string, tiers: string[][], count: number, offset: number) {
   const chosen: string[] = [];
-  const clean = pool.filter(
-    (c) =>
-      softNormalize(c) !== softNormalize(correct) &&
-      !matchesRomanized(c, [correct]) &&
-      !related(c, correct)
-  );
-  for (let i = 0; i < clean.length && chosen.length < count; i++) {
-    const candidate = clean[(offset + i) % clean.length];
-    if (chosen.includes(candidate)) continue;
-    if (chosen.some((c) => matchesRomanized(candidate, [c]) || related(candidate, c))) continue;
-    chosen.push(candidate);
+  for (const tier of tiers) {
+    const clean = tier.filter(
+      (c) =>
+        softNormalize(c) !== softNormalize(correct) &&
+        !matchesRomanized(c, [correct]) &&
+        !nearMeaning(c, correct)
+    );
+    for (let i = 0; i < clean.length && chosen.length < count; i++) {
+      const candidate = clean[(offset + i) % clean.length];
+      if (chosen.includes(candidate)) continue;
+      if (chosen.some((c) => matchesRomanized(candidate, [c]) || nearMeaning(candidate, c))) continue;
+      chosen.push(candidate);
+    }
+    if (chosen.length >= count) break;
   }
   if (chosen.length < count) {
     throw new Error(`Not enough distractors for "${correct}"`);
@@ -110,8 +99,6 @@ export async function seedContent(courseId: string) {
     seenEnglish.set(eKey, ph.romanized);
   }
 
-  const globalEnglish = allWords.map((w) => w.english);
-  const globalRomanized = allWords.map((w) => w.romanized);
   const phraseEnglish = allPhrases.map((p) => p.english);
 
   let wordCount = 0;
@@ -224,7 +211,7 @@ export async function seedContent(courseId: string) {
         phraseCount++;
       }
 
-      const rows = buildRows(def, patternKey, globalEnglish, globalRomanized, phraseEnglish);
+      const rows = buildRows(def, patternKey, allWords, phraseEnglish);
       for (const row of rows) {
         await prisma.exercise.create({ data: { ...toData(row), lessonId: lesson.id } });
       }
@@ -287,8 +274,7 @@ async function seedDialogue(d: DialogueDef) {
 function buildRows(
   def: LessonDef,
   patternKey: string,
-  globalEnglish: string[],
-  globalRomanized: string[],
+  allWords: Word[],
   phraseEnglish: string[]
 ): Row[] {
   const rows: Row[] = [];
@@ -296,10 +282,13 @@ function buildRows(
   const push = (row: Omit<Row, "order">) => rows.push({ ...row, order: order++ });
 
   const lessonWords = def.words;
-  const lessonEnglish = lessonWords.map((w) => w.english);
-  const lessonRomanized = lessonWords.map((w) => w.romanized);
-  const englishPool = [...lessonEnglish, ...globalEnglish];
-  const romanizedPool = [...lessonRomanized, ...globalRomanized];
+  const tiersFor = (wd: Word, read: (w: Word) => string) => [
+    lessonWords.map(read),
+    allWords.filter((w) => w.category === wd.category).map(read),
+    allWords.map(read),
+  ];
+  const englishTiers = (wd: Word) => tiersFor(wd, (w) => w.english);
+  const romanizedTiers = (wd: Word) => tiersFor(wd, (w) => w.romanized);
 
   lessonWords.forEach((wd, i) => {
     const key = [`vocab:${wd.slug}`];
@@ -322,7 +311,7 @@ function buildRows(
           promptTamil: g.tamil,
           promptText: "What does this mean?",
           correctAnswers: [g.english],
-          options: [g.english, ...pickDistractors(g.english, englishPool, 3, lessonEnglish.indexOf(g.english) + 1)],
+          options: [g.english, ...pickDistractors(g.english, englishTiers(g), 3, lessonWords.indexOf(g) + 1)],
           conceptKeys: [`vocab:${g.slug}`],
         });
       }
@@ -337,7 +326,7 @@ function buildRows(
         promptTamil: g.tamil,
         promptText: "What does this mean?",
         correctAnswers: [g.english],
-        options: [g.english, ...pickDistractors(g.english, englishPool, 3, lessonEnglish.indexOf(g.english) + 1)],
+        options: [g.english, ...pickDistractors(g.english, englishTiers(g), 3, lessonWords.indexOf(g) + 1)],
         conceptKeys: [`vocab:${g.slug}`],
       });
     }
@@ -349,13 +338,14 @@ function buildRows(
       promptEnglish: wd.english,
       promptText: "How do you say this in Tamil?",
       correctAnswers: [wd.romanized],
-      options: [wd.romanized, ...pickDistractors(wd.romanized, romanizedPool, 3, i + 1)],
+      options: [wd.romanized, ...pickDistractors(wd.romanized, romanizedTiers(wd), 3, i + 1)],
       conceptKeys: [`vocab:${wd.slug}`],
     });
   });
 
-  for (let i = 0; i < lessonWords.length; i += 4) {
-    const chunk = lessonWords.slice(i, i + 4);
+  const matchable = lessonWords.filter((w) => softNormalize(w.romanized) !== softNormalize(w.english));
+  for (let i = 0; i < matchable.length; i += 4) {
+    const chunk = matchable.slice(i, i + 4);
     if (chunk.length < 2) continue;
     push({
       type: "word_matching",
@@ -374,7 +364,7 @@ function buildRows(
       ttsText: wd.tamil,
       promptText: "What did you hear?",
       correctAnswers: [wd.romanized],
-      options: [wd.romanized, ...pickDistractors(wd.romanized, romanizedPool, 3, i + 2)],
+      options: [wd.romanized, ...pickDistractors(wd.romanized, romanizedTiers(wd), 3, i + 2)],
       conceptKeys: [`vocab:${wd.slug}`],
     });
   });
@@ -388,13 +378,13 @@ function buildRows(
         ttsText: wd.tamil,
         promptText: "What does the speaker mean?",
         correctAnswers: [wd.english],
-        options: [wd.english, ...pickDistractors(wd.english, englishPool, 3, i + 2)],
+        options: [wd.english, ...pickDistractors(wd.english, englishTiers(wd), 3, i + 2)],
         conceptKeys: [`vocab:${wd.slug}`],
       });
     });
 
   const phrases = def.phrases;
-  const phrasePool = [...phrases.map((p) => p.english), ...phraseEnglish];
+  const phraseTiers = [phrases.map((p) => p.english), phraseEnglish];
   phrases.forEach((ph, i) => {
     push({
       type: "tamil_to_english",
@@ -404,7 +394,7 @@ function buildRows(
       literalMeaning: ph.literal,
       explanation: ph.notes,
       correctAnswers: [ph.english],
-      options: [ph.english, ...pickDistractors(ph.english, phrasePool, 3, i + 1)],
+      options: [ph.english, ...pickDistractors(ph.english, phraseTiers, 3, i + 1)],
       conceptKeys: [patternKey],
     });
   });
@@ -416,7 +406,7 @@ function buildRows(
     const own = words(ph.romanized);
     const ownLower = own.map((t) => t.toLowerCase());
     const extraPool = allExtraTokens(phrases, ph).filter((t) => !ownLower.includes(t.toLowerCase()));
-    const extra = extraPool.length ? [extraPool[(i * 2) % extraPool.length]] : [];
+    const extra = extraPool.length && own.length > 2 ? [extraPool[(i * 2) % extraPool.length]] : [];
     push({
       type: "build_sentence",
       promptEnglish: ph.english,
@@ -440,7 +430,7 @@ function buildRows(
           line.english,
           ...pickDistractors(
             line.english,
-            [...d.lines.map((l) => l.english), ...phraseEnglish],
+            [d.lines.map((l) => l.english), phraseEnglish],
             3,
             i + 1
           ),
@@ -476,7 +466,7 @@ function buildRows(
           .filter((l) => l !== line)
           .flatMap((l) => words(l.romanized))
           .filter((t) => !ownLower.includes(t.toLowerCase()));
-        const extra = extraPool.length ? [extraPool[(i + 1) % extraPool.length]] : [];
+        const extra = extraPool.length && own.length > 2 ? [extraPool[(i + 1) % extraPool.length]] : [];
         push({
           type: "build_sentence",
           promptEnglish: line.english,
@@ -510,6 +500,13 @@ function validateRows(def: LessonDef, rows: Row[]) {
       if (softNormalize(opt) === softNormalize(correct)) continue;
       if (matchesRomanized(opt, row.correctAnswers)) {
         throw new Error(`${def.slug}: option "${opt}" matches answer "${correct}"`);
+      }
+    }
+    if (row.type !== "conversation_response" && row.type !== "find_mistake") {
+      for (const opt of row.options) {
+        if (opt !== correct && nearMeaning(opt, correct)) {
+          throw new Error(`${def.slug}: option "${opt}" overlaps answer "${correct}"`);
+        }
       }
     }
     if (!row.options.includes(correct)) {

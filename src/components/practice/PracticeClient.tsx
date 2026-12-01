@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn, shuffle } from "@/lib/utils";
 import { matchesRomanized, softNormalize } from "@/lib/romanization";
+import { nearMeaning } from "@/lib/near-meanings";
 
 export type PracticeItem = {
   id: string;
@@ -46,6 +47,8 @@ function buildQuestion(item: PracticeItem, all: PracticeItem[], mode: Mode): Que
     if (c.english === item.english) continue;
     const key = softNormalize(read(c));
     if (taken.has(key)) continue;
+    if (nearMeaning(read(c), read(item))) continue;
+    if (others.some((o) => nearMeaning(read(c), o))) continue;
     taken.add(key);
     others.push(read(c));
     if (others.length === 3) break;
