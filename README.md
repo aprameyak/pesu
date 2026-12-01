@@ -16,6 +16,8 @@ npm run dev
 
 http://localhost:3000
 
+The seed deletes and rebuilds lesson content, which wipes learner attempts. It refuses to run when `NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=1` is set.
+
 | Role | Email | Password |
 |------|-------|----------|
 | Admin | admin@pesu.app | pesu-admin-123 |
