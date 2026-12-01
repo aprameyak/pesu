@@ -80,7 +80,8 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
   const current = phase === "play" ? questions[index] : undefined;
 
   const begin = (source: PracticeItem[], count: number) => {
-    setQuestions(startSession(source, items, mode, count));
+    const askable = mode === "type" ? source.filter((i) => !i.english.includes("(")) : source;
+    setQuestions(startSession(askable.length > 0 ? askable : source, items, mode, count));
     setIndex(0);
     setResult(null);
     setTyped("");
