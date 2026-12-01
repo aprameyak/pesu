@@ -244,6 +244,24 @@ export async function unlockNextLesson(userId: string, completedLessonId: string
   }
 }
 
+export async function unlockAfterCompleted(userId: string) {
+  const units = await prisma.unit.findMany({
+    where: { published: true },
+    orderBy: [{ courseId: "asc" }, { order: "asc" }],
+    include: { lessons: { where: { published: true }, orderBy: { order: "asc" } } },
+  });
+  const progress = await prisma.userLessonProgress.findMany({ where: { userId } });
+  const status = new Map(progress.map((p) => [p.lessonId, p.status]));
+
+  const flat = units.flatMap((u) => u.lessons);
+  for (let i = 0; i + 1 < flat.length; i++) {
+    const next = flat[i + 1];
+    if (status.get(flat[i].id) === "completed" && (status.get(next.id) ?? "locked") === "locked") {
+      await ensureLessonAvailable(userId, next.id);
+    }
+  }
+}
+
 async function ensureLessonAvailable(userId: string, lessonId: string) {
   const existing = await prisma.userLessonProgress.findUnique({
     where: { userId_lessonId: { userId, lessonId } },

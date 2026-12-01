@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { unlockAfterCompleted } from "@/lib/mastery";
 import { redirect } from "next/navigation";
 import { Check, Lock, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ export default async function LearnPathPage() {
       },
     },
   });
+
+  await unlockAfterCompleted(session.user.id);
 
   const progress = await prisma.userLessonProgress.findMany({
     where: { userId: session.user.id },
