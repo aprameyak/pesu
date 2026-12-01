@@ -40,15 +40,33 @@ function toData(row: Row) {
   };
 }
 
+const NEAR_MEANINGS = [
+  ["Very", "Plenty / many", "Romba", "Niraiya"],
+  ["Say / tell", "Speak / talk", "Sollu", "Pesu"],
+  ["He", "She", "They", "Avan", "Aval", "Avanga"],
+].map((group) => group.map(softNormalize));
+
+function related(a: string, b: string) {
+  const x = softNormalize(a);
+  const y = softNormalize(b);
+  if (NEAR_MEANINGS.some((group) => group.includes(x) && group.includes(y))) return true;
+  const inside = (small: string, big: string) =>
+    (" " + big + " ").includes(" " + small + " ");
+  return inside(x, y) || inside(y, x);
+}
+
 function pickDistractors(correct: string, pool: string[], count: number, offset: number) {
   const chosen: string[] = [];
   const clean = pool.filter(
-    (c) => softNormalize(c) !== softNormalize(correct) && !matchesRomanized(c, [correct])
+    (c) =>
+      softNormalize(c) !== softNormalize(correct) &&
+      !matchesRomanized(c, [correct]) &&
+      !related(c, correct)
   );
   for (let i = 0; i < clean.length && chosen.length < count; i++) {
     const candidate = clean[(offset + i) % clean.length];
     if (chosen.includes(candidate)) continue;
-    if (chosen.some((c) => matchesRomanized(candidate, [c]))) continue;
+    if (chosen.some((c) => matchesRomanized(candidate, [c]) || related(candidate, c))) continue;
     chosen.push(candidate);
   }
   if (chosen.length < count) {
