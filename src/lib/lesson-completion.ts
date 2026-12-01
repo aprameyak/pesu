@@ -1,9 +1,22 @@
 import { prisma } from "@/lib/db";
 import { trackEvent } from "@/lib/analytics";
-import { TX_OPTIONS, awardXp, checkAchievements, unlockNextLesson } from "@/lib/mastery";
+import { withRetry } from "@/lib/db-retry";
+import {
+  TX_OPTIONS,
+  awardXp,
+  checkAchievements,
+  unlockNextLesson,
+} from "@/lib/mastery";
 
 export type Finished =
-  | { ok: true; error?: undefined; xp: number; accuracy: number; perfect: boolean; achievements: string[] }
+  | {
+      ok: true;
+      error?: undefined;
+      xp: number;
+      accuracy: number;
+      perfect: boolean;
+      achievements: string[];
+    }
   | {
       ok?: undefined;
       error: string;
@@ -13,7 +26,10 @@ export type Finished =
       achievements?: undefined;
     };
 
-export async function finishLesson(userId: string, lessonId: string): Promise<Finished> {
+export async function finishLesson(
+  userId: string,
+  lessonId: string,
+): Promise<Finished> {
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
     include: { exercises: { select: { id: true, type: true } } },
@@ -36,9 +52,12 @@ export async function finishLesson(userId: string, lessonId: string): Promise<Fi
     orderBy: { createdAt: "asc" },
   });
   const latest = new Map(attempts.map((a) => [a.exerciseId, a.correct]));
-  if (lesson.exercises.some((e) => !latest.has(e.id))) return { error: "Lesson not finished" };
+  if (lesson.exercises.some((e) => !latest.has(e.id)))
+    return { error: "Lesson not finished" };
 
-  const scored = lesson.exercises.filter((e) => e.type !== "intro" && e.type !== "pattern_intro");
+  const scored = lesson.exercises.filter(
+    (e) => e.type !== "intro" && e.type !== "pattern_intro",
+  );
   const correctCount = scored.filter((e) => latest.get(e.id)).length;
   const accuracy = scored.length ? correctCount / scored.length : 1;
   const perfect = accuracy >= 0.999;
@@ -46,47 +65,53 @@ export async function finishLesson(userId: string, lessonId: string): Promise<Fi
 
   let firstCompletion = false;
   if (prior.status !== "completed") {
-    firstCompletion = await prisma.$transaction(async (tx) => {
-      const claim = await tx.userLessonProgress.updateMany({
-        where: { id: prior.id, status: { not: "completed" } },
-        data: {
-          status: "completed",
-          score: accuracy,
-          accuracy,
-          xpEarned: xp,
-          completedAt: new Date(),
-          perfect,
-        },
-      });
-      if (claim.count !== 1) return false;
-      await awardXp(userId, xp, tx);
-      const vocabKeys = await tx.lessonConcept.count({
-        where: { lessonId, concept: { kind: "vocabulary" } },
-      });
-      if (vocabKeys) {
-        await tx.user.update({
-          where: { id: userId },
-          data: { wordsLearned: { increment: vocabKeys } },
+    firstCompletion = await withRetry(() =>
+      prisma.$transaction(async (tx) => {
+        const claim = await tx.userLessonProgress.updateMany({
+          where: { id: prior.id, status: { not: "completed" } },
+          data: {
+            status: "completed",
+            score: accuracy,
+            accuracy,
+            xpEarned: xp,
+            completedAt: new Date(),
+            perfect,
+          },
         });
-      }
-      return true;
-    }, TX_OPTIONS);
+        if (claim.count !== 1) return false;
+        await awardXp(userId, xp, tx);
+        const vocabKeys = await tx.lessonConcept.count({
+          where: { lessonId, concept: { kind: "vocabulary" } },
+        });
+        if (vocabKeys) {
+          await tx.user.update({
+            where: { id: userId },
+            data: { wordsLearned: { increment: vocabKeys } },
+          });
+        }
+        return true;
+      }, TX_OPTIONS),
+    );
   }
 
   if (!firstCompletion) {
-    await prisma.userLessonProgress.update({
-      where: { id: prior.id },
-      data: {
-        score: accuracy,
-        accuracy,
-        completedAt: new Date(),
-        ...(perfect ? { perfect: true } : {}),
-      },
-    });
-    await prisma.userLessonProgress.updateMany({
-      where: { id: prior.id, xpEarned: { lt: xp } },
-      data: { xpEarned: xp },
-    });
+    await withRetry(() =>
+      prisma.userLessonProgress.update({
+        where: { id: prior.id },
+        data: {
+          score: accuracy,
+          accuracy,
+          completedAt: new Date(),
+          ...(perfect ? { perfect: true } : {}),
+        },
+      }),
+    );
+    await withRetry(() =>
+      prisma.userLessonProgress.updateMany({
+        where: { id: prior.id, xpEarned: { lt: xp } },
+        data: { xpEarned: xp },
+      }),
+    );
   }
 
   const safely = async (step: () => Promise<unknown>) => {
@@ -109,8 +134,14 @@ export async function finishLesson(userId: string, lessonId: string): Promise<Fi
       accuracy,
       xp: firstCompletion ? xp : 0,
       redo: !firstCompletion,
-    })
+    }),
   );
 
-  return { ok: true, xp: firstCompletion ? xp : 0, accuracy, perfect, achievements };
+  return {
+    ok: true,
+    xp: firstCompletion ? xp : 0,
+    accuracy,
+    perfect,
+    achievements,
+  };
 }

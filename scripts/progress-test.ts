@@ -67,7 +67,8 @@ async function main() {
   });
   await answerAll(b.id, l0.id);
   const runs = await Promise.allSettled(Array.from({ length: 8 }, () => finishLesson(b.id, l0.id)));
-  assert.ok(runs.every((r) => r.status === "fulfilled"));
+  const failures = runs.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+  assert.equal(failures.length, 0, failures.map((r) => String(r.reason)).join("\n"));
   const results = runs.map((r) => (r as PromiseFulfilledResult<Awaited<ReturnType<typeof finishLesson>>>).value);
   assert.ok(results.every((r) => r.ok));
   const paid = results.filter((r) => (r.xp ?? 0) > 0);
