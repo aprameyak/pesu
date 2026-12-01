@@ -215,6 +215,15 @@ export class TamilSpeechService {
       return { audioAssetId: asset.id, publicUrl, cached: false, status: "ready" };
     } catch (err) {
       const message = (err instanceof Error ? err.message : "TTS failed").slice(0, 300);
+      if (existing?.status === "ready" && (await this.onDisk(textHash))) {
+        return {
+          audioAssetId: existing.id,
+          publicUrl: audioFileUrl(textHash),
+          cached: true,
+          status: "ready",
+          errorMessage: message,
+        };
+      }
       const asset = await prisma.audioAsset.upsert({
         where: { textHash },
         create: { ...base, textHash, status: "failed", errorMessage: message },

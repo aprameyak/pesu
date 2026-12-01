@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import { readFile, stat } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -13,9 +13,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ name: st
   const { name } = await params;
   if (!NAME.test(name)) return new NextResponse(null, { status: 404 });
 
-  let data: Buffer;
+  const file = path.join(DIR, name);
+  let etag: string;
   try {
-    data = await readFile(path.join(DIR, name));
+    const info = await stat(file);
+    etag = `"${info.size}-${Math.round(info.mtimeMs)}"`;
   } catch {
     return new NextResponse(null, { status: 404 });
   }
@@ -23,8 +25,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ name: st
   const headers = {
     "Content-Type": "audio/wav",
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=86400",
+    "Cache-Control": "private, no-cache",
+    ETag: etag,
   };
+  if (req.headers.get("if-none-match") === etag) {
+    return new NextResponse(null, { status: 304, headers });
+  }
+
+  let data: Buffer;
+  try {
+    data = await readFile(file);
+  } catch {
+    return new NextResponse(null, { status: 404 });
+  }
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
   if (range && (range[1] || range[2])) {
     const size = data.length;
