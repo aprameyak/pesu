@@ -8,13 +8,15 @@ import { trackEvent } from "@/lib/analytics";
 import { recordConceptAttempt, type MasteryDimension } from "@/lib/mastery";
 import { dimensionFor, gradeExercise, isDimension } from "@/lib/grading";
 import { finishLesson, type Finished } from "@/lib/lesson-completion";
-import { allow, clientIp, ipRules, reserve } from "@/lib/rate-limit";
+import { allow, clientIdentity, reserve, whoRules } from "@/lib/rate-limit";
 import { parseJsonArray } from "@/lib/utils";
 
 const TAMIL_LEVELS = ["none", "few_words", "understand_some", "understand_conversations"];
 const SESSION_WINDOW_MS = 2 * 60 * 60_000;
 const AUTH_WINDOW_MS = 10 * 60_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_TTS_LENGTH = 400;
+const CONTENT_STATUSES = ["draft", "review", "needs_review", "approved", "published", "archived"];
 const ANSWER_LIMIT = 150;
 const ANSWER_WINDOW_MS = 60_000;
 
@@ -25,7 +27,7 @@ export async function registerUser(formData: FormData) {
   const password = String(formData.get("password") || "");
   const name = String(formData.get("name") || "").trim().slice(0, 60);
 
-  if (!reserve(ipRules("register", await clientIp(), 10, 300), AUTH_WINDOW_MS)) {
+  if (!reserve(whoRules("register", await clientIdentity(), 10, 3000), AUTH_WINDOW_MS)) {
     return { error: "Too many attempts. Try again later." };
   }
   if (!EMAIL_PATTERN.test(email) || email.length > 254 || password.length < 6 || password.length > 200) {
@@ -336,7 +338,7 @@ export async function submitReviewAnswer(data: {
 export async function requestPasswordReset(email: string) {
   const address = String(email || "").toLowerCase().trim().slice(0, 254);
   const rules = [
-    ...ipRules("reset", await clientIp(), 5, 100),
+    ...whoRules("reset", await clientIdentity(), 5, 1000),
     { key: `reset:email:${address}`, limit: 5 },
   ];
   if (!reserve(rules, AUTH_WINDOW_MS)) return { ok: true };
@@ -381,6 +383,9 @@ export async function regenerateAudio(audioAssetId: string) {
   if (!session?.user?.id || session.user.role !== "admin") {
     return { error: "Unauthorized" };
   }
+  if (typeof audioAssetId !== "string" || audioAssetId.length === 0 || audioAssetId.length > 100) {
+    return { error: "Invalid audio asset" };
+  }
   const { tamilSpeech } = await import("@/lib/speech/tamil-speech-service");
   return tamilSpeech.getAudio(audioAssetId, true);
 }
@@ -389,6 +394,9 @@ export async function generateAudioForText(text: string) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
     return { error: "Unauthorized" };
+  }
+  if (typeof text !== "string" || text.trim().length === 0 || text.length > MAX_TTS_LENGTH) {
+    return { error: "Text must be 1 to 400 characters" };
   }
   const { tamilSpeech } = await import("@/lib/speech/tamil-speech-service");
   return tamilSpeech.getAudioForText({ text, forceRegenerate: false });
@@ -404,23 +412,22 @@ export async function updateContentStatus(params: {
   if (!session?.user?.id || !["admin", "reviewer"].includes(session.user.role)) {
     return { error: "Unauthorized" };
   }
-  if (params.entityType === "lesson") {
-    await prisma.lesson.update({
-      where: { id: params.entityId },
-      data: {
-        status: params.status,
-        published: params.published ?? params.status === "published",
-      },
-    });
-  } else {
-    await prisma.unit.update({
-      where: { id: params.entityId },
-      data: {
-        status: params.status,
-        published: params.published ?? params.status === "published",
-      },
-    });
+  if (
+    (params?.entityType !== "lesson" && params?.entityType !== "unit") ||
+    !CONTENT_STATUSES.includes(params.status) ||
+    typeof params.entityId !== "string" ||
+    params.entityId.length === 0 ||
+    params.entityId.length > 100
+  ) {
+    return { error: "Invalid content update" };
   }
+  const published = params.published ?? params.status === "published";
+  const data = { status: params.status, published };
+  const updated =
+    params.entityType === "lesson"
+      ? await prisma.lesson.updateMany({ where: { id: params.entityId }, data })
+      : await prisma.unit.updateMany({ where: { id: params.entityId }, data });
+  if (updated.count === 0) return { error: "Not found" };
   await prisma.contentReview.create({
     data: {
       entityType: params.entityType,

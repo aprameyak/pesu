@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { mkdir, writeFile, access } from "fs/promises";
+import { mkdir, writeFile, access, rename, rm } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/db";
 
@@ -156,6 +156,14 @@ export class TamilSpeechService {
     }
 
     if (!process.env.SARVAM_API_KEY) {
+      if (existing?.status === "ready" && (await this.onDisk(textHash))) {
+        return {
+          audioAssetId: existing.id,
+          publicUrl: audioFileUrl(textHash),
+          cached: true,
+          status: "ready",
+        };
+      }
       const message = "SARVAM_API_KEY not set; generate when configured";
       const asset = await prisma.audioAsset.upsert({
         where: { textHash },
@@ -195,7 +203,14 @@ export class TamilSpeechService {
 
       await mkdir(this.storageDir, { recursive: true });
       const storagePath = path.join(this.storageDir, `${textHash}.wav`);
-      await writeFile(storagePath, audioBuffer);
+      const tempPath = `${storagePath}.${process.pid}.${Date.now()}.tmp`;
+      try {
+        await writeFile(tempPath, audioBuffer);
+        await rename(tempPath, storagePath);
+      } catch (writeError) {
+        await rm(tempPath, { force: true });
+        throw writeError;
+      }
 
       const publicUrl = audioFileUrl(textHash);
       const ready = {

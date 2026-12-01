@@ -46,7 +46,7 @@ function ForgotInner() {
           setMessage(
             res.devToken
               ? `Local reset link: /forgot-password?token=${res.devToken}`
-              : "If that email exists, a reset link was created."
+              : "No reset email is sent from this site yet. Ask the site admin for a reset link."
           );
         });
       }}

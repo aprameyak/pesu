@@ -15,11 +15,12 @@ type Props = {
     unit: { title: string };
     exercises: ExerciseData[];
   };
+  preview?: boolean;
 };
 
 type Answer = { correct: boolean; answer: string; dimension: string };
 
-export function LessonRunner({ lesson }: Props) {
+export function LessonRunner({ lesson, preview = false }: Props) {
   const exercises = lesson.exercises;
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -30,14 +31,19 @@ export function LessonRunner({ lesson }: Props) {
   const [finishError, setFinishError] = useState(false);
 
   useEffect(() => {
-    startLesson(lesson.id);
-  }, [lesson.id]);
+    if (!preview) startLesson(lesson.id);
+  }, [lesson.id, preview]);
 
   const exercise = exercises[index];
   const progress = exercises.length ? ((index + (waiting || finished ? 1 : 0)) / exercises.length) * 100 : 0;
 
   const save = (answer: Answer) => {
     if (!exercise) return;
+    if (preview) {
+      setFailed(null);
+      setWaiting(true);
+      return;
+    }
     start(async () => {
       try {
         const res = await submitExerciseAnswer({
@@ -57,6 +63,11 @@ export function LessonRunner({ lesson }: Props) {
   };
 
   const finish = () => {
+    if (preview) {
+      setResult({ xp: 0, accuracy: 0, perfect: false });
+      setFinished(true);
+      return;
+    }
     start(async () => {
       try {
         const res = await completeLesson({ lessonId: lesson.id });
