@@ -190,7 +190,8 @@ export async function submitExerciseAnswer(data: {
     },
   });
 
-  const keys = parseJsonArray(exercise.conceptKeys);
+  const isIntro = exercise.type === "intro" || exercise.type === "pattern_intro";
+  const keys = isIntro ? [] : parseJsonArray(exercise.conceptKeys);
   for (const key of keys) {
     await recordConceptAttempt({
       userId: session.user.id,
