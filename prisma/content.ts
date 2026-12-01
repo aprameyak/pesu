@@ -309,7 +309,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("uppu", "Uppu", "உப்பு", "Salt", "taste"),
           w("kaaram", "Kaaram", "காரம்", "Spicy", "taste"),
           w("inippu", "Inippu", "இனிப்பு", "Sweet", "taste"),
-          w("puli", "Puli", "புளி", "Sour", "taste"),
+          w("puli", "Pulippu", "புளிப்பு", "Sour", "taste", { notes: "Puli on its own is tamarind." }),
           w("thayir", "Thayir", "தயிர்", "Curd", "taste"),
           w("mor", "Mor", "மோர்", "Buttermilk", "taste"),
         ],
