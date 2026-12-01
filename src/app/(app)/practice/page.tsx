@@ -1,8 +1,13 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { softNormalize } from "@/lib/romanization";
 import { PracticeClient, type PracticeItem } from "@/components/practice/PracticeClient";
 
 export default async function PracticePage() {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+
   const [words, sentences] = await Promise.all([
     prisma.vocabularyItem.findMany({
       where: { status: "published" },

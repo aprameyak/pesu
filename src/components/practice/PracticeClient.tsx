@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn, shuffle } from "@/lib/utils";
 import { matchesRomanized, softNormalize } from "@/lib/romanization";
@@ -73,6 +73,7 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
   const [missed, setMissed] = useState<PracticeItem[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const pool = items.filter((i) => selected.includes(i.group));
   const needsFour = mode !== "type" && items.length < 4;
@@ -98,7 +99,10 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
     else if (mode === "reverse") correct = value === item.romanized;
     else {
       const accepted = items.filter((i) => i.english === item.english).map((i) => i.romanized);
-      correct = matchesRomanized(value, accepted);
+      const typedKey = softNormalize(value);
+      if (accepted.some((a) => softNormalize(a) === typedKey)) correct = true;
+      else if (items.some((i) => softNormalize(i.romanized) === typedKey)) correct = false;
+      else correct = matchesRomanized(value, accepted);
     }
     setResult({ correct, answer: value });
     if (correct) {
@@ -122,8 +126,13 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
   };
 
   useEffect(() => {
+    if (phase === "play" && mode === "type" && !result) inputRef.current?.focus();
+  }, [phase, mode, index, result]);
+
+  useEffect(() => {
     if (phase !== "play" || mode === "type" || result) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const n = Number(e.key);
       const option = questions[index]?.options[n - 1];
       if (option) answer(option);
@@ -303,7 +312,7 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             disabled={!!result}
-            autoFocus
+            ref={inputRef}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
