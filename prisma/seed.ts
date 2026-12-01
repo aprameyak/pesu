@@ -282,7 +282,7 @@ async function main() {
       promptEnglish: "Hello",
       promptText: "How do you say this in Tamil?",
       correctAnswers: ["Vanakkam"],
-      options: ["Vanakkam", "Nandri", "Sari", "Illa"],
+      options: ["Vanakkam", "Nandri"],
       conceptKeys: ["vocab:vanakkam"],
     }),
     ex(3, "intro", {
@@ -308,7 +308,7 @@ async function main() {
       ttsText: "வணக்கம்",
       promptText: "What did you hear?",
       correctAnswers: ["Vanakkam"],
-      options: ["Vanakkam", "Nandri", "Sari", "Enna"],
+      options: ["Vanakkam", "Nandri"],
       conceptKeys: ["vocab:vanakkam"],
     }),
     ex(6, "listening_meaning", {
@@ -367,15 +367,24 @@ async function main() {
       correctAnswers: ["continue"],
       conceptKeys: ["vocab:illa"],
     }),
-    ex(2, "tamil_to_english", {
+    ex(2, "intro", {
+      promptRomanized: "Sari",
+      promptTamil: "சரி",
+      promptEnglish: "Okay / alright",
+      promptText: "The all-purpose agreement word: okay, fine, got it.",
+      ttsText: "சரி",
+      correctAnswers: ["continue"],
+      conceptKeys: ["vocab:sari"],
+    }),
+    ex(3, "tamil_to_english", {
       promptRomanized: "Aama",
       promptTamil: "ஆமா",
       ttsText: "ஆமா",
       correctAnswers: ["Yes"],
-      options: ["Yes", "No", "Okay", "Thank you"],
+      options: ["Yes", "No", "Hello", "Thank you"],
       conceptKeys: ["vocab:aama"],
     }),
-    ex(3, "tamil_to_english", {
+    ex(4, "tamil_to_english", {
       promptRomanized: "Illa",
       promptTamil: "இல்ல",
       ttsText: "இல்ல",
@@ -383,13 +392,13 @@ async function main() {
       options: ["Yes", "No", "Thank you", "Hello"],
       conceptKeys: ["vocab:illa"],
     }),
-    ex(4, "english_to_tamil", {
+    ex(5, "english_to_tamil", {
       promptEnglish: "Okay",
       correctAnswers: ["Sari"],
       options: ["Sari", "Aama", "Nandri", "Illa"],
       conceptKeys: ["vocab:sari"],
     }),
-    ex(5, "conversation_response", {
+    ex(6, "conversation_response", {
       promptRomanized: "Vanakkam!",
       promptTamil: "வணக்கம்!",
       promptEnglish: "Hello!",
@@ -400,14 +409,14 @@ async function main() {
       explanation: "Greeting back with Vanakkam is the natural move.",
       conceptKeys: ["vocab:vanakkam", "dialogue:first-exchange"],
     }),
-    ex(6, "fill_blank", {
+    ex(7, "fill_blank", {
       promptRomanized: "___ — yes in spoken Tamil",
       promptText: "Fill in the blank",
       correctAnswers: ["Aama"],
-      options: ["Aama", "Illa", "Sari", "Nandri"],
+      options: ["Aama", "Illa", "Vanakkam", "Nandri"],
       conceptKeys: ["vocab:aama"],
     }),
-    ex(7, "listening_recognition", {
+    ex(8, "listening_recognition", {
       promptTamil: "சரி",
       ttsText: "சரி",
       promptText: "What did you hear?",
@@ -415,7 +424,7 @@ async function main() {
       options: ["Sari", "Aama", "Illa", "Nandri"],
       conceptKeys: ["vocab:sari"],
     }),
-    ex(8, "find_mistake", {
+    ex(9, "find_mistake", {
       promptRomanized: "Illai",
       promptTamil: "இல்லை",
       promptEnglish: "No",
@@ -685,7 +694,7 @@ async function main() {
       promptEnglish: "Yes, I understand",
       promptText: "Build the reply",
       tokens: ["puriyuthu", "aama"],
-      correctAnswers: ["Aama puriyuthu"],
+      correctAnswers: ["Aama puriyuthu", "Puriyuthu aama"],
       conceptKeys: ["vocab:puriyuthu", "vocab:aama"],
     }),
     ex(7, "listening_meaning", {

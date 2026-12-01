@@ -24,7 +24,64 @@ const GROUPS = [
   ["It's nice.", "It is very good.", "The food is very good."],
   ["Child", "Son", "Daughter", "Kuzhanthai", "Magan", "Magal"],
   ["Money", "Rupee", "Kaasu", "Roopaai"],
+  ["Woman / female", "Girl", "Penn", "Ponnu"],
 ].map((group) => group.map(clean));
+
+const FAMILIES = [
+  {
+    parent: ["Fruit", "Pazham"],
+    children: ["Apple", "Orange", "Grapes", "Banana", "Mango", "Thiraatchai", "Vaazhaipazham", "Maambazham"],
+  },
+  {
+    parent: ["Vegetables", "Kaaikari"],
+    children: [
+      "Onion",
+      "Tomato",
+      "Potato",
+      "Carrot",
+      "Cabbage",
+      "Garlic",
+      "Ginger",
+      "Chilli",
+      "Vengaayam",
+      "Thakkaali",
+      "Urulaikkizhangu",
+      "Muttaikkos",
+      "Poondu",
+      "Inji",
+      "Milagaai",
+    ],
+  },
+  {
+    parent: ["Food / meal", "Saappaadu"],
+    children: [
+      "Idli",
+      "Dosa",
+      "Dosai",
+      "Sambar",
+      "Rasam",
+      "Gravy",
+      "Kuzhambu",
+      "Dry vegetable side",
+      "Poriyal",
+      "Chapati",
+      "Chappaathi",
+      "Biryani",
+      "Biriyaani",
+      "Cooked rice",
+      "Saatham",
+    ],
+  },
+  { parent: ["Child", "Kuzhanthai"], children: ["Boy", "Girl", "Paiyan", "Ponnu"] },
+].map((family) => ({ parent: family.parent.map(clean), children: family.children.map(clean) }));
+
+function related(x: string, y: string) {
+  return FAMILIES.some(
+    (family) =>
+      (family.parent.includes(x) && family.children.includes(y)) ||
+      (family.parent.includes(y) && family.children.includes(x))
+  );
+}
 
 function inside(small: string, big: string) {
   return (" " + big + " ").includes(" " + small + " ");
@@ -35,6 +92,7 @@ export function nearMeaning(a: string, b: string) {
   const y = clean(b);
   if (x === y) return true;
   if (GROUPS.some((group) => group.includes(x) && group.includes(y))) return true;
+  if (related(x, y)) return true;
   return inside(x, y) || inside(y, x);
 }
 

@@ -28,6 +28,21 @@ type Row = {
   conceptKeys: string[];
 };
 
+const SURVIVAL_WORDS: Word[] = [
+  ["vanakkam", "Vanakkam", "Hello / greetings", "greetings"],
+  ["aama", "Aama", "Yes", "basics"],
+  ["illa", "Illa", "No / not", "basics"],
+  ["nandri", "Nandri", "Thank you", "politeness"],
+  ["sari", "Sari", "Okay / alright", "basics"],
+  ["enna", "Enna", "What", "questions"],
+  ["yaar", "Yaar", "Who", "questions"],
+  ["enga", "Enga", "Where", "questions"],
+  ["theriyaathu", "Theriyaathu", "I don't know", "survival"],
+  ["puriyuthu", "Puriyuthu", "I understand", "survival"],
+  ["puriyala", "Puriyala", "I don't understand", "survival"],
+  ["thayavu", "Thayavu seithu", "Please", "politeness"],
+].map(([slug, romanized, english, category]) => ({ slug, romanized, tamil: "", english, category }));
+
 function toData(row: Row) {
   return {
     order: row.order,
@@ -138,7 +153,8 @@ export async function seedContent(courseId: string) {
     seenEnglish.set(eKey, ph.romanized);
   }
 
-  const phraseEnglish = allPhrases.map((p) => p.english);
+  const taughtWords: Word[] = [...SURVIVAL_WORDS];
+  const taughtPhrases: string[] = [];
 
   let wordCount = 0;
   let phraseCount = 0;
@@ -260,7 +276,9 @@ export async function seedContent(courseId: string) {
         phraseCount++;
       }
 
-      const rows = buildRows(def, patternKey, allWords, phraseEnglish);
+      taughtWords.push(...def.words);
+      taughtPhrases.push(...def.phrases.map((ph) => ph.english));
+      const rows = buildRows(def, patternKey, taughtWords, taughtPhrases);
       for (const row of rows) {
         await prisma.exercise.create({ data: { ...toData(row), lessonId: lesson.id } });
       }
@@ -323,8 +341,8 @@ async function seedDialogue(d: DialogueDef) {
 function buildRows(
   def: LessonDef,
   patternKey: string,
-  allWords: Word[],
-  phraseEnglish: string[]
+  taughtWords: Word[],
+  taughtPhrases: string[]
 ): Row[] {
   const rows: Row[] = [];
   let order = 0;
@@ -333,8 +351,8 @@ function buildRows(
   const lessonWords = def.words;
   const tiersFor = (wd: Word, read: (w: Word) => string) => [
     lessonWords.map(read),
-    allWords.filter((w) => w.category === wd.category).map(read),
-    allWords.map(read),
+    taughtWords.filter((w) => w.category === wd.category).map(read),
+    taughtWords.map(read),
   ];
   const englishTiers = (wd: Word) => tiersFor(wd, (w) => w.english);
   const romanizedTiers = (wd: Word) => tiersFor(wd, (w) => w.romanized);
@@ -440,7 +458,11 @@ function buildRows(
     });
 
   const phrases = def.phrases;
-  const phraseTiers = [phrases.map((p) => p.english), phraseEnglish];
+  const phraseTiers = [
+    phrases.map((p) => p.english),
+    taughtPhrases,
+    taughtWords.map((w) => w.english),
+  ];
   phrases.forEach((ph, i) => {
     push({
       type: "tamil_to_english",
@@ -484,7 +506,7 @@ function buildRows(
           line.english,
           ...pickDistractors(
             line.english,
-            [d.lines.map((l) => l.english), phraseEnglish],
+            [d.lines.map((l) => l.english), taughtPhrases, taughtWords.map((w) => w.english)],
             3,
             i + 1
           ),

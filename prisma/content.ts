@@ -79,7 +79,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "pronouns",
         title: "Naan, nee, neenga",
-        description: "I, you, he, she, we and they.",
+        description: "I, you, he, she, we, they, and to me, to you and your.",
         words: [
           w("naan", "Naan", "நான்", "I", "pronouns"),
           w("nee", "Nee", "நீ", "You (informal)", "pronouns", { notes: "For friends and younger people. Use neenga with elders and strangers." }),
@@ -169,7 +169,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         words: [
           w("paiyan", "Paiyan", "பையன்", "Boy", "people"),
           w("ponnu", "Ponnu", "பொண்ணு", "Girl", "people"),
-          w("penn", "Penn", "பெண்", "Woman", "people"),
+          w("penn", "Penn", "பெண்", "Woman / female", "people"),
           w("virunthinar", "Virunthinar", "விருந்தினர்", "Guest", "people", { notes: "A formal word." }),
         ],
         phrases: [],
@@ -217,7 +217,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "want-can-like",
         title: "Venum, mudiyum",
-        description: "Want, can, know and like.",
+        description: "Want, can, know and like, plus water, very and a little.",
         words: [
           w("venum", "Venum", "வேணும்", "Want / need", "patterns", { formal: "Vendum", formalScript: "வேண்டும்", notes: "Used as enakku ... venum, literally to-me ... is-needed." }),
           w("venaam", "Venaam", "வேணாம்", "Don't want", "patterns", { formal: "Vendaam", formalScript: "வேண்டாம்" }),
@@ -315,8 +315,8 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("eppo", "Eppo", "எப்போ", "When", "questions", { formal: "Eppothu", formalScript: "எப்போது" }),
           w("yen", "Yen", "ஏன்", "Why", "questions"),
           w("ethu", "Ethu", "எது", "Which", "questions"),
-          w("ethanai", "Ethanai", "எத்தனை", "How many", "questions", { notes: "Often said ethana in speech." }),
-          w("evvalavu", "Evvalavu", "எவ்வளவு", "How much", "questions", { notes: "Often said evlo in speech." }),
+          w("ethanai", "Ethanai", "எத்தனை", "How many", "questions", { notes: "Often said ethana in speech.", variants: ["ethana"] }),
+          w("evvalavu", "Evvalavu", "எவ்வளவு", "How much", "questions", { notes: "Often said evlo in speech.", variants: ["evlo"] }),
           w("saappaadu", "Saappaadu", "சாப்பாடு", "Food / meal", "food"),
         ],
         phrases: [
@@ -416,7 +416,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "kitchen-items",
         title: "In the kitchen",
-        description: "Plate, spoon, knife and stove.",
+        description: "Plate, spoon, knife, stove and bottle.",
         words: [
           w("thattu", "Thattu", "தட்டு", "Plate", "kitchen"),
           w("karandi", "Karandi", "கரண்டி", "Spoon", "kitchen"),
@@ -586,7 +586,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "more-verbs",
         title: "More everyday verbs",
-        description: "Read, write, sleep, sit and cook.",
+        description: "Read, write, sleep, sit, stand, run, cook and play.",
         words: [
           w("padi", "Padi", "படி", "Read", "verbs", { notes: "Also means to study. Polite form: padinga." }),
           w("ezhuthu", "Ezhuthu", "எழுது", "Write", "verbs", { notes: verbNote }),
@@ -784,7 +784,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Distance, shops and prices.",
         words: [],
         phrases: [
-          p("Evvalavu thooram irukku?", "எவ்வளவு தூரம் இருக்கு?", "How far is it?", { notes: "Often said evlo in speech." }),
+          p("Evvalavu thooram irukku?", "எவ்வளவு தூரம் இருக்கு?", "How far is it?"),
           p("Inga niruthunga.", "இங்க நிறுத்துங்க.", "Please stop here.", { orders: ["Niruthunga inga."] }),
           p("Kathavath thiranga.", "கதவத் திறங்க.", "Open the door."),
           p("Kadai thiranthirukku.", "கடை திறந்திருக்கு.", "The shop is open."),
@@ -848,8 +848,8 @@ export const UNIT_CONTENT: UnitContent[] = [
       },
       {
         slug: "how-much",
-        title: "Very, a little, a lot",
-        description: "Words for degree and temperature.",
+        title: "Plenty, hot, cold",
+        description: "A lot, hot and cold.",
         words: [
           w("niraiya", "Niraiya", "நிறைய", "Plenty / many", "descriptions"),
           w("soodu", "Soodu", "சூடு", "Hot / heat", "descriptions"),

@@ -58,7 +58,7 @@ const VARIANT_RULES: ((s: string) => string)[] = [
   (s) => s.replace(/\?$/, ""),
 ];
 
-function expandCommonVariants(s: string): string[] {
+export function expandCommonVariants(s: string): string[] {
   let variants = new Set<string>([s, normalizeRomanized(s)]);
   for (let pass = 0; pass < 2; pass++) {
     const next = new Set(variants);
