@@ -34,6 +34,8 @@ export function LessonRunner({ lesson }: Props) {
     startLesson(lesson.id);
   }, [lesson.id]);
 
+  const isIntro = (type: string) => type === "intro" || type === "pattern_intro";
+  const scoredCount = exercises.filter((e) => !isIntro(e.type)).length;
   const exercise = exercises[index];
   const progress = exercises.length ? ((index + (waiting || finished ? 1 : 0)) / exercises.length) * 100 : 0;
 
@@ -44,7 +46,7 @@ export function LessonRunner({ lesson }: Props) {
         const res = await completeLesson({
           lessonId: lesson.id,
           correctCount,
-          totalCount: Math.max(totalAnswered, exercises.length),
+          totalCount: Math.max(totalAnswered, scoredCount),
         });
         if (res.ok) {
           setResult({
@@ -114,8 +116,10 @@ export function LessonRunner({ lesson }: Props) {
                 answer,
                 dimension: dimension as MasteryDimension,
               });
-              setTotalAnswered((t) => t + 1);
-              if (correct) setCorrectCount((c) => c + 1);
+              if (!isIntro(exercise.type)) {
+                setTotalAnswered((t) => t + 1);
+                if (correct) setCorrectCount((c) => c + 1);
+              }
               setWaiting(true);
             });
           }}

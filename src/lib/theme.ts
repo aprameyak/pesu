@@ -17,4 +17,4 @@ export function applyThemeColor(id: string) {
 
 const surfaces = Object.fromEntries(THEMES.map((t) => [t.id, t.surface]));
 
-export const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var s=${JSON.stringify(surfaces)};if(t&&s[t]){document.documentElement.dataset.theme=t;document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",s[t])})})}}catch(e){}})()`;
+export const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var s=${JSON.stringify(surfaces)};if(t&&Object.prototype.hasOwnProperty.call(s,t)){document.documentElement.dataset.theme=t;document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",s[t])})})}}catch(e){}})()`;

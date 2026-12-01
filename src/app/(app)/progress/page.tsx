@@ -44,14 +44,12 @@ export default async function ProgressPage() {
     include: { achievement: true },
   });
 
-  const avgListening =
-    concepts.length === 0
-      ? 0
-      : concepts.reduce((s, c) => s + c.listening, 0) / concepts.length;
-  const avgRecognize =
-    concepts.length === 0
-      ? 0
-      : concepts.reduce((s, c) => s + c.recognize, 0) / concepts.length;
+  const averages = await prisma.userConceptMastery.aggregate({
+    where: { userId: user.id },
+    _avg: { listening: true, recognize: true },
+  });
+  const avgListening = averages._avg.listening ?? 0;
+  const avgRecognize = averages._avg.recognize ?? 0;
 
   return (
     <main className="px-5 pt-8 pb-4">

@@ -253,9 +253,10 @@ export async function unlockAfterCompleted(userId: string) {
   const progress = await prisma.userLessonProgress.findMany({ where: { userId } });
   const status = new Map(progress.map((p) => [p.lessonId, p.status]));
 
-  const flat = units.flatMap((u) => u.lessons);
+  const flat = units.flatMap((u) => u.lessons.map((l) => ({ id: l.id, courseId: u.courseId })));
   for (let i = 0; i + 1 < flat.length; i++) {
     const next = flat[i + 1];
+    if (next.courseId !== flat[i].courseId) continue;
     if (status.get(flat[i].id) === "completed" && (status.get(next.id) ?? "locked") === "locked") {
       await ensureLessonAvailable(userId, next.id);
     }
