@@ -15,6 +15,10 @@ const GROUPS = [
   ["Fruit", "Mango", "Pazham", "Maambazham"],
   ["Okay / alright", "It's okay", "Okay, okay.", "Sari", "Paravaayilla"],
   ["Welcome / come in", "Come in, please sit.", "Come here.", "Vaanga"],
+  ["How much is this?", "What is the price?", "Ithu evvalavu?", "Vilai enna?"],
+  ["It's very sunny today.", "It is very hot today."],
+  ["Stand / stop", "Stop", "Nillu", "Niruthunga"],
+  ["It's nice.", "It is very good.", "The food is very good."],
 ].map((group) => group.map(clean));
 
 function inside(small: string, big: string) {

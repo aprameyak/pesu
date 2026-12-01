@@ -1,7 +1,14 @@
 import { prisma } from "../src/lib/db";
 import { nearMeaning } from "../src/lib/near-meanings";
 import { matchesRomanized, softNormalize } from "../src/lib/romanization";
-import { UNIT_CONTENT, type DialogueDef, type LessonDef, type Phrase, type Word } from "./content";
+import {
+  RETIRED_LESSONS,
+  UNIT_CONTENT,
+  type DialogueDef,
+  type LessonDef,
+  type Phrase,
+  type Word,
+} from "./content";
 
 type Row = {
   order: number;
@@ -119,6 +126,16 @@ export async function seedContent(courseId: string) {
     const unit = await prisma.unit.findUniqueOrThrow({
       where: { courseId_slug: { courseId, slug: unitContent.slug } },
     });
+
+    for (const retired of RETIRED_LESSONS.filter((r) => r.unit === unitContent.slug)) {
+      const old = await prisma.lesson.findUnique({
+        where: { unitId_slug: { unitId: unit.id, slug: retired.slug } },
+      });
+      if (!old) continue;
+      const started = await prisma.userLessonProgress.count({ where: { lessonId: old.id } });
+      if (started === 0) await prisma.lesson.delete({ where: { id: old.id } });
+      else await prisma.lesson.update({ where: { id: old.id }, data: { published: false, status: "archived" } });
+    }
 
     let lessonOrder = await prisma.lesson.count({ where: { unitId: unit.id } });
 

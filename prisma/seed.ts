@@ -154,8 +154,8 @@ async function main() {
     { slug: "food", title: "Food", description: "Meals, drinks, fruit, vegetables and the kitchen.", stage: 5, order: 4, published: true, status: "published" },
     { slug: "home", title: "Home & Family", description: "Household conversations heritage learners hear every day.", stage: 6, order: 5, published: true, status: "published" },
     { slug: "daily", title: "Daily Life", description: "Going and coming, places, feelings, shopping, the body and getting around.", stage: 7, order: 6, published: true, status: "published" },
-    { slug: "descriptions", title: "Descriptions", description: "Size, quality, colors, numbers, quantities.", stage: 8, order: 7, published: true, status: "published" },
-    { slug: "time", title: "Time", description: "Today, tomorrow, morning, later — scheduling talk.", stage: 9, order: 8, published: true, status: "published" },
+    { slug: "descriptions", title: "Descriptions", description: "Size, colors, numbers, weather, nature and animals.", stage: 8, order: 7, published: true, status: "published" },
+    { slug: "time", title: "Time", description: "Days, today and tomorrow, parts of the day, time words, celebrations and stories.", stage: 9, order: 8, published: true, status: "published" },
     { slug: "conversations", title: "Real Conversations", description: "Full exchanges you can understand and reconstruct.", stage: 10, order: 9, published: true, status: "published" },
   ];
 
@@ -579,16 +579,6 @@ async function main() {
       options: ["Enna", "Enga", "Yaar", "Aama"],
       conceptKeys: ["vocab:enna"],
     }),
-    ex(7, "conversation_response", {
-      promptRomanized: "Enga?",
-      promptTamil: "எங்க?",
-      promptEnglish: "Where?",
-      promptText: "Someone asks where something is — you don't know. Reply:",
-      ttsText: "எங்க",
-      correctAnswers: ["Theriyaathu"],
-      options: ["Theriyaathu", "Vanakkam", "Nandri", "Aama"],
-      conceptKeys: ["vocab:theriyathu", "vocab:enga"],
-    }),
   ];
   for (const e of lesson4Exercises) {
     await prisma.exercise.create({ data: { ...e, lessonId: lesson4.id } });
@@ -692,11 +682,11 @@ async function main() {
       conceptKeys: ["vocab:puriyala"],
     }),
     ex(6, "build_sentence", {
-      promptEnglish: "I understand",
+      promptEnglish: "Yes, I understand",
       promptText: "Build the reply",
-      tokens: ["puriyuthu", "Enakkup"],
-      correctAnswers: ["Enakkup puriyuthu"],
-      conceptKeys: ["vocab:puriyuthu"],
+      tokens: ["puriyuthu", "Aama"],
+      correctAnswers: ["Aama puriyuthu"],
+      conceptKeys: ["vocab:puriyuthu", "vocab:aama"],
     }),
     ex(7, "listening_meaning", {
       promptTamil: "தெரியாது",
@@ -715,6 +705,16 @@ async function main() {
       ],
       correctAnswers: ["matched"],
       conceptKeys: ["vocab:theriyathu", "vocab:puriyuthu", "vocab:puriyala"],
+    }),
+    ex(9, "conversation_response", {
+      promptRomanized: "Enga?",
+      promptTamil: "எங்க?",
+      promptEnglish: "Where?",
+      promptText: "Someone asks where something is and you don't know. Reply:",
+      ttsText: "எங்க",
+      correctAnswers: ["Theriyaathu"],
+      options: ["Theriyaathu", "Vanakkam", "Nandri", "Aama"],
+      conceptKeys: ["vocab:theriyathu", "vocab:enga"],
     }),
   ];
   for (const e of lesson5Exercises) {
@@ -755,7 +755,7 @@ async function main() {
     await prisma.userLessonProgress.upsert({
       where: { userId_lessonId: { userId: demo.id, lessonId: lesson1.id } },
       create: { userId: demo.id, lessonId: lesson1.id, status: "available" },
-      update: { status: "available" },
+      update: {},
     });
   }
 

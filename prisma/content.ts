@@ -372,7 +372,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "taste",
         title: "Taste",
-        description: "Spicy, sweet, sour and salty.",
+        description: "Salt, spice, sweet and sour, plus curd and buttermilk.",
         words: [
           w("uppu", "Uppu", "உப்பு", "Salt", "taste"),
           w("kaaram", "Kaaram", "காரம்", "Spicy", "taste"),
@@ -391,7 +391,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "The verbs you need at a table.",
         words: [
           w("saappidu", "Saappidu", "சாப்பிடு", "Eat", "verbs", { notes: verbNote }),
-          w("kudi", "Kudi", "குடி", "Drink", "verbs", { notes: verbNote }),
+          w("kudi", "Kudi", "குடி", "Drink", "verbs", { notes: "Polite form: kudinga." }),
           w("kudu", "Kudu", "குடு", "Give", "verbs", { formal: "Kodu", formalScript: "கொடு", notes: verbNote }),
           w("vaangu", "Vaangu", "வாங்கு", "Buy", "verbs", { notes: "Also means to receive. " + verbNote }),
           w("edu", "Edu", "எடு", "Take", "verbs", { notes: verbNote }),
@@ -577,11 +577,11 @@ export const UNIT_CONTENT: UnitContent[] = [
         title: "More everyday verbs",
         description: "Read, write, sleep, sit and cook.",
         words: [
-          w("padi", "Padi", "படி", "Read", "verbs", { notes: "Also means to study. " + verbNote }),
+          w("padi", "Padi", "படி", "Read", "verbs", { notes: "Also means to study. Polite form: padinga." }),
           w("ezhuthu", "Ezhuthu", "எழுது", "Write", "verbs", { notes: verbNote }),
           w("thoongu", "Thoongu", "தூங்கு", "Sleep", "verbs", { notes: verbNote }),
           w("ukkaaru", "Ukkaaru", "உக்காரு", "Sit", "verbs", { notes: verbNote }),
-          w("nillu", "Nillu", "நில்லு", "Stand", "verbs", { notes: verbNote }),
+          w("nillu", "Nillu", "நில்லு", "Stand / stop", "verbs", { notes: verbNote }),
           w("odu", "Odu", "ஓடு", "Run", "verbs", { notes: verbNote }),
           w("samai", "Samai", "சமை", "Cook", "verbs", { notes: "Polite form: samaiyunga." }),
           w("vilaiyaadu", "Vilaiyaadu", "விளையாடு", "Play", "verbs", { notes: verbNote }),
@@ -890,10 +890,11 @@ export const UNIT_CONTENT: UnitContent[] = [
       },
       {
         slug: "numbers-big",
-        title: "Twenty, hundred, thousand",
-        description: "Bigger numbers.",
+        title: "Twenty to a thousand",
+        description: "Twenty, ninety, hundred and thousand.",
         words: [
           w("irupathu", "Irubathu", "இருபது", "Twenty", "numbers"),
+          w("thonnooru", "Thonnooru", "தொண்ணூறு", "Ninety", "numbers"),
           w("nooru", "Nooru", "நூறு", "Hundred", "numbers"),
           w("aayiram", "Aayiram", "ஆயிரம்", "Thousand", "numbers"),
         ],
@@ -1084,7 +1085,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           ],
           replies: [
             { from: 0, wrong: ["Theriyaathu.", "Enakku venaam."] },
-            { from: 1, wrong: ["Puriyala.", "Naalaikku paakkalaam."] },
+            { from: 1, wrong: ["Athu romba thooram.", "Naalaikku paakkalaam."] },
             { from: 2, wrong: ["Enakku pasikkuthu.", "Athu romba thooram."] },
           ],
         },
@@ -1107,7 +1108,7 @@ export const UNIT_CONTENT: UnitContent[] = [
             { speaker: "You", romanized: "Konjam thanni kudunga.", tamil: "கொஞ்சம் தண்ணி குடுங்க.", english: "Please give me a little water." },
           ],
           replies: [
-            { from: 0, wrong: ["Naan veettukku poren.", "Puriyala."] },
+            { from: 0, wrong: ["Naan veettukku poren.", "Naalaikku mazhai varum."] },
             { from: 1, wrong: ["Nee enga irukka?", "Naan nallaa irukken."] },
             { from: 2, wrong: ["Naalaikku mazhai varum.", "Naan nallaa irukken."] },
           ],
@@ -1251,10 +1252,10 @@ export const UNIT_CONTENT: UnitContent[] = [
           lines: [
             { speaker: "Friend", romanized: "Hello, yaaru pesarathu?", tamil: "ஹலோ, யாரு பேசறது?", english: "Hello, who is this?", loan: true },
             { speaker: "You", romanized: "Naan Arun pesaren.", tamil: "நான் அருண் பேசறேன்.", english: "It's Arun here." },
-            { speaker: "Friend", romanized: "Neenga enga irukkeenga?", tamil: "நீங்க எங்க இருக்கீங்க?", english: "Where are you?" },
+            { speaker: "Friend", romanized: "Nee enga irukka?", tamil: "நீ எங்க இருக்க?", english: "Where are you?" },
             { speaker: "You", romanized: "Naan veettula irukken.", tamil: "நான் வீட்டுல இருக்கேன்.", english: "I am at home." },
-            { speaker: "Friend", romanized: "Naalaikku vaanga.", tamil: "நாளைக்கு வாங்க.", english: "Come tomorrow." },
-            { speaker: "You", romanized: "Sari, naan vanthudaren.", tamil: "சரி, நான் வந்துடறேன்.", english: "Okay, I'll come." },
+            { speaker: "Friend", romanized: "Naalaikku vaa.", tamil: "நாளைக்கு வா.", english: "Come tomorrow." },
+            { speaker: "You", romanized: "Sari, naan varen.", tamil: "சரி, நான் வரேன்.", english: "Okay, I'll come." },
           ],
           replies: [
             { from: 0, wrong: ["Ithu evvalavu?", "Enakku pasikkuthu."] },
@@ -1285,7 +1286,7 @@ export const UNIT_CONTENT: UnitContent[] = [
             { speaker: "You", romanized: "Romba nandri.", tamil: "ரொம்ப நன்றி.", english: "Thank you very much." },
           ],
           replies: [
-            { from: 0, wrong: ["Naalaikku mazhai varum.", "Puriyala."] },
+            { from: 0, wrong: ["Naalaikku mazhai varum.", "Athu romba thooram."] },
             { from: 1, wrong: ["Nee enga irukka?", "Naan nallaa irukken."] },
             { from: 2, wrong: ["Athu romba thooram.", "En peru Arun."] },
             { from: 3, wrong: ["Naan veettula irukken.", "Enakku pasikkuthu."] },
@@ -1296,3 +1297,5 @@ export const UNIT_CONTENT: UnitContent[] = [
     ],
   },
 ];
+
+export const RETIRED_LESSONS = [{ unit: "time", slug: "stories" }];
