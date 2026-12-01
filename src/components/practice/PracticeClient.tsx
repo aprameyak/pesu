@@ -43,7 +43,10 @@ function buildQuestion(item: PracticeItem, all: PracticeItem[], mode: Mode): Que
   const read = (i: PracticeItem) => (mode === "pick" ? i.english : i.romanized);
   const taken = new Set([softNormalize(read(item))]);
   const others: string[] = [];
-  for (const c of shuffle(all)) {
+  const phrase = (i: PracticeItem) => i.group === "phrases";
+  const sameKind = shuffle(all.filter((c) => phrase(c) === phrase(item)));
+  const otherKind = shuffle(all.filter((c) => phrase(c) !== phrase(item)));
+  for (const c of [...sameKind, ...otherKind]) {
     if (c.english === item.english) continue;
     const key = softNormalize(read(c));
     if (taken.has(key)) continue;

@@ -51,9 +51,11 @@ function expandCommonVariants(s: string): string[] {
   variants.add(s.replace(/th/g, "dh"));
   variants.add(s.replace(/dh/g, "th"));
 
+  variants.add(s.replace(/([aeiou])b([aeiou])/g, "$1p$2"));
   variants.add(s.replace(/zh/g, "l"));
   variants.add(s.replace(/zh/g, "z"));
 
+  variants.add(s.replace(/kku[pt] /g, "kku "));
   variants.add(s.replace(/kku\b/g, "ku"));
   variants.add(s.replace(/kkuthu\b/g, "kuthu"));
   variants.add(s.replace(/kkuthu\b/g, "kkudhu"));
