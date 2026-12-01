@@ -3,13 +3,16 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { softNormalize } from "@/lib/romanization";
 import { parseJsonArray } from "@/lib/utils";
-import { PracticeClient, type PracticeItem } from "@/components/practice/PracticeClient";
+import { PracticeClient } from "@/components/practice/PracticeClient";
+import type { PracticeItem } from "@/lib/practice-questions";
+
+const MIN_SCOPED_ITEMS = 12;
 
 export default async function PracticePage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  const [words, sentences] = await Promise.all([
+  const [allWords, allSentences, reachedLessons] = await Promise.all([
     prisma.vocabularyItem.findMany({
       where: { status: "published" },
       orderBy: { romanized: "asc" },
@@ -18,7 +21,27 @@ export default async function PracticePage() {
       where: { status: "published" },
       orderBy: { romanizedTamil: "asc" },
     }),
+    prisma.userLessonProgress.findMany({
+      where: { userId: session.user.id, status: { in: ["completed", "in_progress"] } },
+      select: { lessonId: true },
+    }),
   ]);
+
+  const reachedConcepts = new Set(
+    (
+      await prisma.lessonConcept.findMany({
+        where: { lessonId: { in: reachedLessons.map((l) => l.lessonId) } },
+        select: { conceptId: true },
+      })
+    ).map((c) => c.conceptId)
+  );
+  const reachedWords = allWords.filter((w) => reachedConcepts.has(w.conceptId));
+  const reachedSentences = allSentences.filter(
+    (s) => s.conceptId !== null && reachedConcepts.has(s.conceptId)
+  );
+  const scoped = reachedWords.length + reachedSentences.length >= MIN_SCOPED_ITEMS;
+  const words = scoped ? reachedWords : allWords;
+  const sentences = scoped ? reachedSentences : allSentences;
 
   const items: PracticeItem[] = words.map((w) => ({
     id: w.id,

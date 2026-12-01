@@ -20,6 +20,7 @@
     "test:orders": "tsx scripts/build-orders-test.ts",
     "test:callback": "tsx scripts/callback-url-test.ts",
     "test:typing": "tsx scripts/typing-test.ts",
+    "test:practice": "tsx scripts/practice-test.ts",
     "test:smoke": "tsx scripts/smoke-test.ts",
     "db:reset": "tsx prisma/seed-guard.ts && prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"

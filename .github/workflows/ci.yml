@@ -29,4 +29,5 @@ jobs:
       - run: npm run test:orders
       - run: npm run test:callback
       - run: npm run test:typing
+      - run: npm run test:practice
       - run: npm run test:smoke

@@ -2,26 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
-import { cn, shuffle } from "@/lib/utils";
-import { softNormalize } from "@/lib/romanization";
-import { nearMeaning } from "@/lib/near-meanings";
+import { cn } from "@/lib/utils";
 import { gradeTyped } from "@/lib/practice-grading";
+import {
+  startSession,
+  type PracticeItem,
+  type PracticeMode,
+  type Question,
+} from "@/lib/practice-questions";
 
-export type PracticeItem = {
-  id: string;
-  romanized: string;
-  english: string;
-  tamil: string;
-  group: string;
-  alternates?: string[];
-};
-
-type Mode = "pick" | "reverse" | "type";
-
-type Question = {
-  item: PracticeItem;
-  options: string[];
-};
+type Mode = PracticeMode;
 
 type Result = {
   correct: boolean;
@@ -38,33 +28,6 @@ const LENGTHS = [10, 20, 0];
 
 function label(group: string) {
   return group.charAt(0).toUpperCase() + group.slice(1);
-}
-
-function buildQuestion(item: PracticeItem, all: PracticeItem[], mode: Mode): Question {
-  if (mode === "type") return { item, options: [] };
-  const read = (i: PracticeItem) => (mode === "pick" ? i.english : i.romanized);
-  const taken = new Set([softNormalize(read(item))]);
-  const others: string[] = [];
-  const phrase = (i: PracticeItem) => i.group === "phrases";
-  const sameKind = shuffle(all.filter((c) => phrase(c) === phrase(item)));
-  const otherKind = shuffle(all.filter((c) => phrase(c) !== phrase(item)));
-  for (const c of [...sameKind, ...otherKind]) {
-    if (c.english === item.english) continue;
-    const key = softNormalize(read(c));
-    if (taken.has(key)) continue;
-    if (nearMeaning(read(c), read(item))) continue;
-    if (others.some((o) => nearMeaning(read(c), o))) continue;
-    taken.add(key);
-    others.push(read(c));
-    if (others.length === 3) break;
-  }
-  return { item, options: shuffle([read(item), ...others]) };
-}
-
-function startSession(pool: PracticeItem[], all: PracticeItem[], mode: Mode, length: number) {
-  const picked = shuffle(pool);
-  const chosen = length > 0 ? picked.slice(0, length) : picked;
-  return chosen.map((item) => buildQuestion(item, all, mode));
 }
 
 export function PracticeClient({ items }: { items: PracticeItem[] }) {
@@ -89,7 +52,9 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
 
   const begin = (source: PracticeItem[], count: number) => {
     const askable = mode === "type" ? source.filter((i) => !i.english.includes("(")) : source;
-    setQuestions(startSession(askable.length > 0 ? askable : source, items, mode, count));
+    const built = startSession(askable.length > 0 ? askable : source, items, mode, count);
+    if (built.length === 0) return;
+    setQuestions(built);
     setIndex(0);
     setResult(null);
     setTyped("");
