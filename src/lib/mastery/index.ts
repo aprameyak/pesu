@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { todayISO, levelFromXp } from "@/lib/utils";
+import { todayISO, yesterdayISO, levelFromXp } from "@/lib/utils";
 
 export type MasteryDimension =
   | "recognize"
@@ -189,10 +189,7 @@ export async function awardXp(userId: string, amount: number) {
   let dailyXpEarned = user.dailyXpEarned;
 
   if (user.lastActiveDate !== today) {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yIso = yesterday.toISOString().slice(0, 10);
-    currentStreak = user.lastActiveDate === yIso ? user.currentStreak + 1 : 1;
+    currentStreak = user.lastActiveDate === yesterdayISO() ? user.currentStreak + 1 : 1;
     longestStreak = Math.max(longestStreak, currentStreak);
     dailyXpEarned = 0;
   }

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { logoutUser } from "@/lib/actions";
 import { ThemePicker } from "@/components/ThemePicker";
+import { activeStats } from "@/lib/utils";
 
 export default async function ProgressPage() {
   const session = await auth();
@@ -44,12 +45,19 @@ export default async function ProgressPage() {
     include: { achievement: true },
   });
 
-  const averages = await prisma.userConceptMastery.aggregate({
-    where: { userId: user.id },
-    _avg: { listening: true, recognize: true },
-  });
-  const avgListening = averages._avg.listening ?? 0;
-  const avgRecognize = averages._avg.recognize ?? 0;
+  const [listeningAvg, recognizeAvg] = await Promise.all([
+    prisma.userConceptMastery.aggregate({
+      where: { userId: user.id, listening: { gt: 0 } },
+      _avg: { listening: true },
+    }),
+    prisma.userConceptMastery.aggregate({
+      where: { userId: user.id, recognize: { gt: 0 } },
+      _avg: { recognize: true },
+    }),
+  ]);
+  const avgListening = listeningAvg._avg.listening;
+  const avgRecognize = recognizeAvg._avg.recognize;
+  const percent = (value: number | null) => (value === null ? "-" : `${Math.round(value * 100)}%`);
 
   return (
     <main className="px-5 pt-8 pb-4">
@@ -60,9 +68,9 @@ export default async function ProgressPage() {
         <Tile label="Lessons" value={String(completed)} />
         <Tile label="Words learned" value={String(user.wordsLearned)} />
         <Tile label="Patterns strong" value={String(mastered)} />
-        <Tile label="Streak" value={`${user.currentStreak} days`} />
-        <Tile label="Listening" value={`${Math.round(avgListening * 100)}%`} />
-        <Tile label="Romanized" value={`${Math.round(avgRecognize * 100)}%`} />
+        <Tile label="Streak" value={`${activeStats(user).streak} days`} />
+        <Tile label="Listening" value={percent(avgListening)} />
+        <Tile label="Romanized" value={percent(avgRecognize)} />
         <Tile label="Words tried" value={String(tried.length)} />
         <Tile
           label="Word accuracy"

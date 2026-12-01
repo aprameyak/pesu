@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getWeakReviewCount } from "@/lib/mastery";
+import { activeStats } from "@/lib/utils";
 import { Flame, Sparkles, BookOpen } from "lucide-react";
 
 export default async function DashboardPage() {
@@ -46,7 +47,8 @@ export default async function DashboardPage() {
 
   const lesson = continueLesson?.lesson || fallbackLesson;
   const reviewCount = await getWeakReviewCount(user.id);
-  const dailyPct = Math.min(100, Math.round((user.dailyXpEarned / user.dailyGoalXp) * 100));
+  const live = activeStats(user);
+  const dailyPct = Math.min(100, Math.round((live.dailyXp / user.dailyGoalXp) * 100));
 
   return (
     <main className="px-5 pt-8">
@@ -94,7 +96,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <Stat icon={<Flame className="h-4 w-4 text-mango" />} label="Streak" value={`${user.currentStreak}d`} />
+        <Stat icon={<Flame className="h-4 w-4 text-mango" />} label="Streak" value={`${live.streak}d`} />
         <Stat icon={<Sparkles className="h-4 w-4 text-teal" />} label="XP" value={`${user.xp}`} />
         <Stat icon={<BookOpen className="h-4 w-4 text-ink-muted" />} label="Words" value={`${user.wordsLearned}`} />
       </div>
@@ -103,7 +105,7 @@ export default async function DashboardPage() {
         <div className="mb-2 flex justify-between text-xs font-medium text-ink-muted">
           <span>Daily goal</span>
           <span>
-            {user.dailyXpEarned}/{user.dailyGoalXp} XP
+            {live.dailyXp}/{user.dailyGoalXp} XP
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-border">
