@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
-import { DEFAULT_THEME, THEMES, THEME_KEY } from "@/lib/theme";
+import { DEFAULT_THEME, THEMES, THEME_KEY, applyThemeColor } from "@/lib/theme";
 
 function subscribe(onChange: () => void) {
   window.addEventListener("pesu-theme", onChange);
@@ -18,6 +18,7 @@ export function ThemePicker() {
 
   const choose = (id: string) => {
     document.documentElement.setAttribute("data-theme", id);
+    applyThemeColor(id);
     try {
       localStorage.setItem(THEME_KEY, id);
     } catch {}
