@@ -12,6 +12,7 @@ export type PracticeItem = {
   english: string;
   tamil: string;
   group: string;
+  alternates?: string[];
 };
 
 type Mode = "pick" | "reverse" | "type";
@@ -105,7 +106,9 @@ export function PracticeClient({ items }: { items: PracticeItem[] }) {
     if (mode === "pick") correct = value === item.english;
     else if (mode === "reverse") correct = value === item.romanized;
     else {
-      const accepted = items.filter((i) => i.english === item.english).map((i) => i.romanized);
+      const accepted = items
+        .filter((i) => i.english === item.english)
+        .flatMap((i) => [i.romanized, ...(i.alternates ?? [])]);
       const typedKey = softNormalize(value);
       if (accepted.some((a) => softNormalize(a) === typedKey)) correct = true;
       else if (items.some((i) => softNormalize(i.romanized) === typedKey)) correct = false;

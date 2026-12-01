@@ -35,31 +35,37 @@ export function matchesRomanized(
   return expanded.includes(soft) || expanded.includes(normalizeRomanized(answer));
 }
 
+const VARIANT_RULES: ((s: string) => string)[] = [
+  (s) => s.replace(/a(?![aeiou])/g, "aa"),
+  (s) => s.replace(/aa/g, "a"),
+  (s) => s.replace(/i(?![aeiou])/g, "ee"),
+  (s) => s.replace(/ee/g, "i"),
+  (s) => s.replace(/u(?![aeiou])/g, "oo"),
+  (s) => s.replace(/oo/g, "u"),
+  (s) => s.replace(/th/g, "t"),
+  (s) => s.replace(/\bt(?![h])/g, "th"),
+  (s) => s.replace(/dh/g, "d"),
+  (s) => s.replace(/th/g, "dh"),
+  (s) => s.replace(/dh/g, "th"),
+  (s) => s.replace(/([aeiou])b([aeiou])/g, "$1p$2"),
+  (s) => s.replace(/([nm])b/g, "$1p"),
+  (s) => s.replace(/zh/g, "l"),
+  (s) => s.replace(/zh/g, "z"),
+  (s) => s.replace(/kku[pt] /g, "kku "),
+  (s) => s.replace(/kku\b/g, "ku"),
+  (s) => s.replace(/kkuthu\b/g, "kuthu"),
+  (s) => s.replace(/kkuthu\b/g, "kkudhu"),
+  (s) => s.replace(/\?$/, ""),
+];
+
 function expandCommonVariants(s: string): string[] {
-  const variants = new Set<string>([s, normalizeRomanized(s)]);
-
-  variants.add(s.replace(/a(?![aeiou])/g, "aa"));
-  variants.add(s.replace(/aa/g, "a"));
-  variants.add(s.replace(/i(?![aeiou])/g, "ee"));
-  variants.add(s.replace(/ee/g, "i"));
-  variants.add(s.replace(/u(?![aeiou])/g, "oo"));
-  variants.add(s.replace(/oo/g, "u"));
-
-  variants.add(s.replace(/th/g, "t"));
-  variants.add(s.replace(/\bt(?![h])/g, "th"));
-  variants.add(s.replace(/dh/g, "d"));
-  variants.add(s.replace(/th/g, "dh"));
-  variants.add(s.replace(/dh/g, "th"));
-
-  variants.add(s.replace(/([aeiou])b([aeiou])/g, "$1p$2"));
-  variants.add(s.replace(/zh/g, "l"));
-  variants.add(s.replace(/zh/g, "z"));
-
-  variants.add(s.replace(/kku[pt] /g, "kku "));
-  variants.add(s.replace(/kku\b/g, "ku"));
-  variants.add(s.replace(/kkuthu\b/g, "kuthu"));
-  variants.add(s.replace(/kkuthu\b/g, "kkudhu"));
-
-  variants.add(s.replace(/\?$/, ""));
+  let variants = new Set<string>([s, normalizeRomanized(s)]);
+  for (let pass = 0; pass < 2; pass++) {
+    const next = new Set(variants);
+    for (const v of variants) {
+      for (const rule of VARIANT_RULES) next.add(rule(v));
+    }
+    variants = next;
+  }
   return [...variants];
 }

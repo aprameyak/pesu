@@ -25,6 +25,7 @@ export default async function PracticePage() {
     english: w.english,
     tamil: w.tamilScript,
     group: w.category || "words",
+    alternates: w.formalEquivalent ? [w.formalEquivalent] : [],
   }));
 
   const seen = new Set(items.map((i) => softNormalize(i.romanized)));
