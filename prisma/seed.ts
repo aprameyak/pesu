@@ -1,3 +1,4 @@
+import "./seed-guard";
 import { hash } from "bcryptjs";
 import { prisma } from "../src/lib/db";
 import { isAdminEmail } from "../src/lib/auth";
@@ -15,11 +16,6 @@ type ExType =
   | "listening_recognition"
   | "listening_meaning"
   | "find_mistake";
-
-if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_SEED !== "1") {
-  console.error("Refusing to seed in production. Reseeding deletes learner progress. Set ALLOW_PRODUCTION_SEED=1 to override.");
-  process.exit(1);
-}
 
 async function ensureConcept(key: string, kind: string, title: string, description?: string) {
   return prisma.concept.upsert({
@@ -186,9 +182,9 @@ async function main() {
     { key: "vocab:nandri", romanized: "Nandri", tamil: "நன்றி", english: "Thank you", pos: "phrase", category: "politeness" },
     { key: "vocab:sari", romanized: "Sari", tamil: "சரி", english: "Okay / alright", pos: "particle", category: "basics" },
     { key: "vocab:enna", romanized: "Enna", tamil: "என்ன", english: "What", pos: "question", category: "questions" },
-    { key: "vocab:yaar", romanized: "Yaar", tamil: "யார்", english: "Who", pos: "question", category: "questions" },
+    { key: "vocab:yaar", romanized: "Yaar", tamil: "யார்", english: "Who", pos: "question", category: "questions", notes: "Often said yaaru in speech." },
     { key: "vocab:enga", romanized: "Enga", tamil: "எங்க", english: "Where", pos: "question", category: "questions", formal: "Enge", formalScript: "எங்கே" },
-    { key: "vocab:theriyathu", romanized: "Theriyathu", tamil: "தெரியாது", english: "I don't know", pos: "phrase", category: "survival" },
+    { key: "vocab:theriyathu", romanized: "Theriyaathu", tamil: "தெரியாது", english: "I don't know", pos: "phrase", category: "survival" },
     { key: "vocab:puriyuthu", romanized: "Puriyuthu", tamil: "புரியுது", english: "I understand", pos: "phrase", category: "survival", notes: "Spoken. Formal: purikirathu" },
     { key: "vocab:puriyala", romanized: "Puriyala", tamil: "புரியல", english: "I don't understand", pos: "phrase", category: "survival" },
     { key: "vocab:thayavu", romanized: "Thayavu seithu", tamil: "தயவு செய்து", english: "Please", pos: "phrase", category: "politeness", notes: "Formal and a little bookish. In everyday speech people add -unga to the verb." },
@@ -219,6 +215,7 @@ async function main() {
         romanized: v.romanized,
         tamilScript: v.tamil,
         english: v.english,
+        notes: "notes" in v ? (v as { notes?: string }).notes : null,
         status: "published",
       },
     });
@@ -397,7 +394,7 @@ async function main() {
       promptText: "Someone greets you. What's a natural reply?",
       ttsText: "வணக்கம்",
       correctAnswers: ["Vanakkam"],
-      options: ["Vanakkam", "Theriyathu", "Puriyala", "Enna"],
+      options: ["Vanakkam", "Theriyaathu", "Puriyala", "Enna"],
       explanation: "Greeting back with Vanakkam is the natural move.",
       conceptKeys: ["vocab:vanakkam", "dialogue:first-exchange"],
     }),
@@ -419,10 +416,10 @@ async function main() {
     ex(8, "find_mistake", {
       promptRomanized: "Illai",
       promptTamil: "இல்லை",
-      promptEnglish: "No (formal written form shown as everyday speech)",
-      promptText: "For casual conversation, which form fits better?",
+      promptEnglish: "No",
+      promptText: "Which form do people usually say in casual speech?",
       correctAnswers: ["Illa"],
-      options: ["Illa", "Illai is fine everywhere", "Illa is only used in writing", "Illai is rude"],
+      options: ["Illa", "Illai"],
       explanation: "Illai is correct formally, but Illa is what people usually say.",
       formalNote: "Written: Illai · Spoken: Illa",
       conceptKeys: ["vocab:illa"],
@@ -490,7 +487,7 @@ async function main() {
       promptEnglish: "Someone helps you carry your bags.",
       promptText: "What do you say to them?",
       correctAnswers: ["Nandri"],
-      options: ["Nandri", "Theriyathu", "Puriyala", "Yaar"],
+      options: ["Nandri", "Theriyaathu", "Puriyala", "Yaar"],
       explanation: "Nandri means thank you.",
       conceptKeys: ["vocab:nandri"],
     }),
@@ -542,7 +539,7 @@ async function main() {
       promptRomanized: "Enga?",
       promptTamil: "எங்க?",
       promptEnglish: "Where?",
-      promptText: "Spoken Tamil often drops the long ending. Formal writing uses enge.",
+      promptText: "Spoken Tamil says enga. Formal writing uses enge.",
       ttsText: "எங்க",
       formalNote: "Formal: Enge (எங்கே)",
       correctAnswers: ["continue"],
@@ -586,8 +583,8 @@ async function main() {
       promptEnglish: "Where?",
       promptText: "Someone asks where something is — you don't know. Reply:",
       ttsText: "எங்க",
-      correctAnswers: ["Theriyathu"],
-      options: ["Theriyathu", "Vanakkam", "Nandri", "Aama"],
+      correctAnswers: ["Theriyaathu"],
+      options: ["Theriyaathu", "Vanakkam", "Nandri", "Aama"],
       conceptKeys: ["vocab:theriyathu", "vocab:enga"],
     }),
   ];
@@ -601,7 +598,7 @@ async function main() {
       unitId: survival.id,
       slug: "understand",
       title: "I get it / I don't",
-      description: "Theriyathu, puriyuthu, puriyala — survival comprehension phrases.",
+      description: "Theriyaathu, puriyuthu, puriyala — survival comprehension phrases.",
       order: 4,
       xpReward: 25,
       estimatedMin: 6,
@@ -632,7 +629,7 @@ async function main() {
 
   await prisma.dialogueLine.deleteMany({ where: { dialogueId: dialogue.id } });
   const lines = [
-    { order: 0, speaker: "Relative", romanizedTamil: "Puriyutha?", tamilScript: "புரியுதா?", english: "Do you understand?", ttsText: "புரியுதா" },
+    { order: 0, speaker: "Relative", romanizedTamil: "Puriyuthaa?", tamilScript: "புரியுதா?", english: "Do you understand?", ttsText: "புரியுதா" },
     { order: 1, speaker: "You", romanizedTamil: "Puriyala.", tamilScript: "புரியல.", english: "I don't understand.", ttsText: "புரியல" },
     { order: 2, speaker: "Relative", romanizedTamil: "Sari, sari.", tamilScript: "சரி, சரி.", english: "Okay, okay.", ttsText: "சரி சரி" },
   ];
@@ -642,7 +639,7 @@ async function main() {
 
   const lesson5Exercises = [
     ex(0, "intro", {
-      promptRomanized: "Theriyathu",
+      promptRomanized: "Theriyaathu",
       promptTamil: "தெரியாது",
       promptEnglish: "I don't know",
       promptText: "Essential when you're lost mid-conversation. No shame — use it.",
@@ -678,12 +675,12 @@ async function main() {
     }),
     ex(4, "english_to_tamil", {
       promptEnglish: "I don't know",
-      correctAnswers: ["Theriyathu"],
-      options: ["Theriyathu", "Puriyuthu", "Puriyala", "Sari"],
+      correctAnswers: ["Theriyaathu"],
+      options: ["Theriyaathu", "Puriyuthu", "Puriyala", "Sari"],
       conceptKeys: ["vocab:theriyathu"],
     }),
     ex(5, "conversation_response", {
-      promptRomanized: "Puriyutha?",
+      promptRomanized: "Puriyuthaa?",
       promptTamil: "புரியுதா?",
       promptEnglish: "Do you understand?",
       promptText: "You didn't catch it. Reply:",
@@ -695,7 +692,7 @@ async function main() {
     ex(6, "build_sentence", {
       promptEnglish: "I understand",
       promptText: "Build the reply",
-      tokens: ["Puriyuthu", "Puriyala", "Theriyathu"],
+      tokens: ["Puriyuthu", "Puriyala", "Theriyaathu"],
       correctAnswers: ["Puriyuthu"],
       conceptKeys: ["vocab:puriyuthu"],
     }),
@@ -710,7 +707,7 @@ async function main() {
     ex(8, "word_matching", {
       promptText: "Lock these in",
       pairs: [
-        { left: "Theriyathu", right: "I don't know" },
+        { left: "Theriyaathu", right: "I don't know" },
         { left: "Puriyuthu", right: "I understand" },
         { left: "Puriyala", right: "I don't understand" },
       ],

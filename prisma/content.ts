@@ -132,8 +132,8 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Your own household.",
         words: [
           w("kudumbam", "Kudumbam", "குடும்பம்", "Family", "family"),
-          w("kanavan", "Kanavan", "கணவன்", "Husband", "family"),
-          w("manaivi", "Manaivi", "மனைவி", "Wife", "family"),
+          w("kanavan", "Kanavan", "கணவன்", "Husband", "family", { notes: "A formal word." }),
+          w("manaivi", "Manaivi", "மனைவி", "Wife", "family", { notes: "A formal word." }),
           w("magan", "Magan", "மகன்", "Son", "family"),
           w("magal", "Magal", "மகள்", "Daughter", "family"),
           w("kuzhanthai", "Kuzhanthai", "குழந்தை", "Child", "family", { notes: "Everyday speech often says kozhandha." }),
@@ -163,7 +163,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("paiyan", "Paiyan", "பையன்", "Boy", "people"),
           w("ponnu", "Ponnu", "பொண்ணு", "Girl", "people"),
           w("penn", "Penn", "பெண்", "Woman", "people"),
-          w("virunthinar", "Virunthinar", "விருந்தினர்", "Guest", "people"),
+          w("virunthinar", "Virunthinar", "விருந்தினர்", "Guest", "people", { notes: "A formal word." }),
         ],
         phrases: [],
       },
@@ -173,7 +173,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Teacher, student, doctor and more.",
         words: [
           w("aasiriyar", "Aasiriyar", "ஆசிரியர்", "Teacher", "jobs"),
-          w("maanavar", "Maanavar", "மாணவர்", "Student", "jobs"),
+          w("maanavar", "Maanavar", "மாணவர்", "Student", "jobs", { notes: "A formal word." }),
           w("doctor", "Doctor", "டாக்டர்", "Doctor", "jobs", { loan: true, formal: "Maruthuvar", formalScript: "மருத்துவர்" }),
           w("vivasaayi", "Vivasaayi", "விவசாயி", "Farmer", "jobs"),
           w("thozhilaali", "Thozhilaali", "தொழிலாளி", "Worker", "jobs"),
@@ -395,7 +395,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("kudu", "Kudu", "குடு", "Give", "verbs", { formal: "Kodu", formalScript: "கொடு", notes: verbNote }),
           w("vaangu", "Vaangu", "வாங்கு", "Buy", "verbs", { notes: "Also means to receive. " + verbNote }),
           w("edu", "Edu", "எடு", "Take", "verbs", { notes: verbNote }),
-          w("vai", "Vai", "வை", "Put", "verbs", { notes: verbNote }),
+          w("vai", "Vai", "வை", "Put", "verbs", { notes: "Polite form: vaiyunga." }),
         ],
         phrases: [
           p("Naan saappitten.", "நான் சாப்பிட்டேன்.", "I ate."),
@@ -450,7 +450,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "pantry",
         title: "In the pantry",
-        description: "Wheat, butter, ghee, jaggery and dal.",
+        description: "Wheat, butter, ghee and jaggery.",
         words: [
           w("kothumai", "Kothumai", "கோதுமை", "Wheat", "food"),
           w("vennai", "Vennai", "வெண்ணெய்", "Butter", "food"),
@@ -465,7 +465,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Is it ready, is it hot, is it good.",
         words: [],
         phrases: [
-          p("Saappaadu redi aayiduchaa?", "சாப்பாடு ரெடி ஆயிடுச்சா?", "Is the food ready?"),
+          p("Saappaadu ready aayiduchaa?", "சாப்பாடு ரெடி ஆயிடுச்சா?", "Is the food ready?", { loan: true }),
           p("Saappaadu soodaa irukku.", "சாப்பாடு சூடா இருக்கு.", "The food is hot."),
           p("Tea romba soodaa irukku.", "டீ ரொம்ப சூடா இருக்கு.", "The tea is very hot.", { loan: true }),
           p("Thanni kulirchiyaa irukku.", "தண்ணி குளிர்ச்சியா இருக்கு.", "The water is cold."),
@@ -583,7 +583,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("ukkaaru", "Ukkaaru", "உக்காரு", "Sit", "verbs", { notes: verbNote }),
           w("nillu", "Nillu", "நில்லு", "Stand", "verbs", { notes: verbNote }),
           w("odu", "Odu", "ஓடு", "Run", "verbs", { notes: verbNote }),
-          w("samai", "Samai", "சமை", "Cook", "verbs", { notes: verbNote }),
+          w("samai", "Samai", "சமை", "Cook", "verbs", { notes: "Polite form: samaiyunga." }),
           w("vilaiyaadu", "Vilaiyaadu", "விளையாடு", "Play", "verbs", { notes: verbNote }),
         ],
         phrases: [
@@ -787,7 +787,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "polite-verbs",
         title: "Polite requests",
-        description: "Send, stop, open, sing and walk.",
+        description: "Send, stop, sing, wash, learn and walk.",
         words: [
           w("anuppunga", "Anuppunga", "அனுப்புங்க", "Send", "verbs", { notes: "Polite form." }),
           w("niruthunga", "Niruthunga", "நிறுத்துங்க", "Stop", "verbs", { notes: "Polite form." }),
@@ -806,7 +806,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         phrases: [
           p("Naan inga vela paakkaren.", "நான் இங்க வேல பாக்கறேன்.", "I work here."),
           p("Avanga samaichittu irukkaanga.", "அவங்க சமைச்சிட்டு இருக்காங்க.", "She is cooking.", { notes: "Avanga can also mean they." }),
-          p("Avaru thoongittu irukkaaru.", "அவரு தூங்கிட்டு இருக்காரு.", "He is sleeping."),
+          p("Avaru thoongittu irukkaaru.", "அவரு தூங்கிட்டு இருக்காரு.", "He is sleeping.", { notes: "Avaru is a respectful he." }),
           p("Kuzhanthai vilaiyaadittu irukku.", "குழந்தை விளையாடிட்டு இருக்கு.", "The child is playing."),
           p("Naan oru puthagam padichittu irukken.", "நான் ஒரு புத்தகம் படிச்சிட்டு இருக்கேன்.", "I am reading a book."),
           p("Naan kaaikari vaangitten.", "நான் காய்கறி வாங்கிட்டேன்.", "I bought vegetables."),
@@ -971,7 +971,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       {
         slug: "animals-2",
         title: "More animals",
-        description: "Lion, tiger, monkey and snake.",
+        description: "Lion, monkey, snake, goat, rat and duck.",
         words: [
           w("singam", "Singam", "சிங்கம்", "Lion", "animals"),
           w("kurangu", "Kurangu", "குரங்கு", "Monkey", "animals"),
@@ -1091,7 +1091,7 @@ export const UNIT_CONTENT: UnitContent[] = [
             { speaker: "You", romanized: "Nallaa irukken. Nandri.", tamil: "நல்லா இருக்கேன். நன்றி.", english: "I am fine. Thank you." },
           ],
           replies: [
-            { from: 0, wrong: ["Theriyathu.", "Enakku venaam."] },
+            { from: 0, wrong: ["Theriyaathu.", "Enakku venaam."] },
             { from: 1, wrong: ["Puriyala.", "Naalaikku paakkalaam."] },
             { from: 2, wrong: ["Enakku pasikkuthu.", "Athu romba thooram."] },
           ],

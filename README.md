@@ -16,7 +16,7 @@ npm run dev
 
 http://localhost:3000
 
-The seed deletes and rebuilds lesson content, which wipes learner attempts. It refuses to run when `NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=1` is set.
+The seed deletes and rebuilds lesson content, which wipes learner attempts. It refuses to run when `NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=1` is set, and `npm run db:reset` checks the same guard before it wipes the database.
 
 | Role | Email | Password |
 |------|-------|----------|
