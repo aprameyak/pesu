@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { softNormalize } from "@/lib/romanization";
+import { parseJsonArray } from "@/lib/utils";
 import { PracticeClient, type PracticeItem } from "@/components/practice/PracticeClient";
 
 export default async function PracticePage() {
@@ -25,7 +26,12 @@ export default async function PracticePage() {
     english: w.english,
     tamil: w.tamilScript,
     group: w.category || "words",
-    alternates: w.formalEquivalent ? [w.formalEquivalent] : [],
+    alternates: [
+      ...(w.formalEquivalent ? [w.formalEquivalent] : []),
+      ...parseJsonArray(w.commonVariants).filter(
+        (v) => softNormalize(v) !== softNormalize(w.romanized)
+      ),
+    ],
   }));
 
   const seen = new Set(items.map((i) => softNormalize(i.romanized)));

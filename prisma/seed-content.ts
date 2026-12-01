@@ -78,12 +78,46 @@ function words(text: string) {
     .filter(Boolean);
 }
 
-function spoken(text: string) {
-  return text.trim().split(/\s+/).filter(Boolean);
+function tiles(text: string) {
+  return words(text).map((t) => t.toLowerCase());
 }
 
-function loose(token: string) {
-  return token.charAt(0).toLowerCase() + token.slice(1);
+const FLEXIBLE_ORDER = new Set(["ithu enna", "ithu evvalavu", "avanga yaaru"]);
+
+const FILLER_TILES = new Set([
+  "romba",
+  "konjam",
+  "innum",
+  "ippo",
+  "naalaikku",
+  "nethu",
+  "indru",
+  "eppavum",
+  "mella",
+  "seekkiram",
+  "sari",
+  "aama",
+  "illai",
+  "illa",
+  "inga",
+  "anga",
+]);
+
+function buildAnswers(romanized: string) {
+  const text = romanized.trim();
+  const parts = words(text);
+  const key = parts.join(" ").toLowerCase();
+  if (parts.length === 2 && FLEXIBLE_ORDER.has(key)) {
+    const mark = /[?.!]$/.exec(text)?.[0] ?? "";
+    const first = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+    return [text, `${first} ${parts[0].toLowerCase()}${mark}`];
+  }
+  return [text];
+}
+
+function otherTiles(pool: string[], own: string[], offset: number) {
+  const usable = pool.map((t) => t.toLowerCase()).filter((t) => !own.includes(t) && !FILLER_TILES.has(t));
+  return usable.length && own.length > 2 ? [usable[offset % usable.length]] : [];
 }
 
 export async function seedContent(courseId: string) {
@@ -197,7 +231,7 @@ export async function seedContent(courseId: string) {
           status: "published",
           difficulty: 1,
           tags: JSON.stringify([wd.category, unitContent.slug]),
-          commonVariants: JSON.stringify([wd.romanized.toLowerCase()]),
+          commonVariants: JSON.stringify([wd.romanized.toLowerCase(), ...(wd.variants ?? [])]),
           lessonIntroduced: def.slug,
         };
         await prisma.vocabularyItem.upsert({
@@ -225,7 +259,7 @@ export async function seedContent(courseId: string) {
           notes: ph.notes ?? null,
           conceptId: patternConcept.id,
           status: "published",
-          register: "colloquial",
+          register: ph.register ?? "colloquial",
           difficulty: 1,
         };
         if (found) {
@@ -369,8 +403,15 @@ function buildRows(
   });
 
   const matchable = lessonWords.filter((w) => softNormalize(w.romanized) !== softNormalize(w.english));
-  for (let i = 0; i < matchable.length; i += 4) {
-    const chunk = matchable.slice(i, i + 4);
+  const chunks: Word[][] = [];
+  for (const w of matchable) {
+    const fit = chunks.find(
+      (c) => c.length < 4 && !c.some((o) => nearMeaning(o.english, w.english) || nearMeaning(o.romanized, w.romanized))
+    );
+    if (fit) fit.push(w);
+    else chunks.push([w]);
+  }
+  for (const chunk of chunks) {
     if (chunk.length < 2) continue;
     push({
       type: "word_matching",
@@ -428,16 +469,14 @@ function buildRows(
     return n >= 2 && n <= 6;
   });
   buildable.slice(0, 2).forEach((ph, i) => {
-    const own = spoken(ph.romanized);
-    const ownLower = words(ph.romanized).map((t) => t.toLowerCase());
-    const extraPool = allExtraTokens(phrases, ph).filter((t) => !ownLower.includes(t.toLowerCase()));
-    const extra = extraPool.length && own.length > 2 ? [loose(extraPool[(i * 2) % extraPool.length])] : [];
+    const own = tiles(ph.romanized);
+    const extra = otherTiles(allExtraTokens(phrases, ph), own, i * 2);
     push({
       type: "build_sentence",
       promptEnglish: ph.english,
       promptText: "Build the sentence",
       tokens: [...own, ...extra],
-      correctAnswers: [ph.romanized.trim()],
+      correctAnswers: buildAnswers(ph.romanized),
       conceptKeys: [patternKey],
     });
   });
@@ -485,19 +524,15 @@ function buildRows(
       })
       .slice(0, 2)
       .forEach((line, i) => {
-        const own = spoken(line.romanized);
-        const ownLower = words(line.romanized).map((t) => t.toLowerCase());
-        const extraPool = d.lines
-          .filter((l) => l !== line)
-          .flatMap((l) => words(l.romanized))
-          .filter((t) => !ownLower.includes(t.toLowerCase()));
-        const extra = extraPool.length && own.length > 2 ? [loose(extraPool[(i + 1) % extraPool.length])] : [];
+        const own = tiles(line.romanized);
+        const pool = d.lines.filter((l) => l !== line).flatMap((l) => words(l.romanized));
+        const extra = otherTiles(pool, own, i + 1);
         push({
           type: "build_sentence",
           promptEnglish: line.english,
           promptText: "Build your reply",
           tokens: [...own, ...extra],
-          correctAnswers: [line.romanized.trim()],
+          correctAnswers: buildAnswers(line.romanized),
           conceptKeys: [`dialogue:${d.slug}`],
         });
       });
@@ -515,6 +550,17 @@ function allExtraTokens(phrases: Phrase[], current: Phrase) {
 
 function validateRows(def: LessonDef, rows: Row[]) {
   for (const row of rows) {
+    if (row.type === "word_matching" && row.pairs) {
+      for (let i = 0; i < row.pairs.length; i++) {
+        for (let j = i + 1; j < row.pairs.length; j++) {
+          if (nearMeaning(row.pairs[i].right, row.pairs[j].right)) {
+            throw new Error(
+              `${def.slug}: matching pair "${row.pairs[i].right}" overlaps "${row.pairs[j].right}"`
+            );
+          }
+        }
+      }
+    }
     if (!row.options) continue;
     const correct = row.correctAnswers[0];
     const unique = new Set(row.options.map(softNormalize));

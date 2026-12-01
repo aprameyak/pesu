@@ -8,6 +8,7 @@ export type Word = {
   notes?: string;
   formal?: string;
   formalScript?: string;
+  variants?: string[];
   loan?: boolean;
 };
 
@@ -17,6 +18,7 @@ export type Phrase = {
   english: string;
   literal?: string;
   notes?: string;
+  register?: string;
   loan?: boolean;
 };
 
@@ -136,7 +138,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("manaivi", "Manaivi", "மனைவி", "Wife", "family", { notes: "A formal word." }),
           w("magan", "Magan", "மகன்", "Son", "family"),
           w("magal", "Magal", "மகள்", "Daughter", "family"),
-          w("kuzhanthai", "Kuzhanthai", "குழந்தை", "Child", "family", { notes: "Everyday speech often says kozhantha." }),
+          w("kuzhanthai", "Kuzhanthai", "குழந்தை", "Child", "family", { notes: "Everyday speech often says kozhantha.", variants: ["kozhantha"] }),
         ],
         phrases: [],
       },
@@ -283,7 +285,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Birthdays, congratulations and thank-yous.",
         words: [],
         phrases: [
-          p("Piranthanaal vaazhthukkal!", "பிறந்தநாள் வாழ்த்துக்கள்!", "Happy birthday!"),
+          p("Piranthanaal vaazhthukkal!", "பிறந்தநாள் வாழ்த்துக்கள்!", "Happy birthday!", { register: "standard" }),
           p("Vaazhthukkal!", "வாழ்த்துக்கள்!", "Congratulations!"),
           p("Uthavi pannathukku romba nandri.", "உதவி பண்ணதுக்கு ரொம்ப நன்றி.", "Thank you for your help."),
           p("Naan romba santhoshamaa irukken.", "நான் ரொம்ப சந்தோஷமா இருக்கேன்.", "I am very happy."),
@@ -303,8 +305,8 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("eppo", "Eppo", "எப்போ", "When", "questions", { formal: "Eppothu", formalScript: "எப்போது" }),
           w("yen", "Yen", "ஏன்", "Why", "questions"),
           w("ethu", "Ethu", "எது", "Which", "questions"),
-          w("ethanai", "Ethanai", "எத்தனை", "How many", "questions"),
-          w("evvalavu", "Evvalavu", "எவ்வளவு", "How much", "questions"),
+          w("ethanai", "Ethanai", "எத்தனை", "How many", "questions", { notes: "Often said ethana in speech." }),
+          w("evvalavu", "Evvalavu", "எவ்வளவு", "How much", "questions", { notes: "Often said evlo in speech." }),
         ],
         phrases: [
           p("Ithu evvalavu?", "இது எவ்வளவு?", "How much is this?"),
@@ -335,7 +337,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         ],
         phrases: [
           p("Saappaadu romba nallaa irukku.", "சாப்பாடு ரொம்ப நல்லா இருக்கு.", "The food is very good."),
-          p("Neenga saappiteengalaa?", "நீங்க சாப்பிட்டீங்களா?", "Have you eaten?", { notes: "A caring question, often asked by elders and family around mealtimes." }),
+          p("Neenga saappitteengalaa?", "நீங்க சாப்பிட்டீங்களா?", "Have you eaten?", { notes: "A caring question, often asked by elders and family around mealtimes." }),
         ],
       },
       {
@@ -773,7 +775,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Distance, shops and prices.",
         words: [],
         phrases: [
-          p("Evlo thooram irukku?", "எவ்ளோ தூரம் இருக்கு?", "How far is it?"),
+          p("Evvalavu thooram irukku?", "எவ்வளவு தூரம் இருக்கு?", "How far is it?", { notes: "Often said evlo in speech." }),
           p("Inga niruthunga.", "இங்க நிறுத்துங்க.", "Please stop here."),
           p("Kathavath thiranga.", "கதவத் திறங்க.", "Open the door."),
           p("Kadai thiranthirukku.", "கடை திறந்திருக்கு.", "The shop is open."),
@@ -781,7 +783,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           p("Naan kadaikkup poren.", "நான் கடைக்குப் போறேன்.", "I am going to the shop."),
           p("Vilai enna?", "விலை என்ன?", "What is the price?"),
           p("Ithu romba vilai athigam.", "இது ரொம்ப விலை அதிகம்.", "It is very expensive."),
-          p("Ethana per irukkaanga?", "எத்தன பேர் இருக்காங்க?", "How many people are there?"),
+          p("Ethanai per irukkaanga?", "எத்தனை பேர் இருக்காங்க?", "How many people are there?"),
         ],
       },
       {

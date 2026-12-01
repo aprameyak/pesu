@@ -18,12 +18,7 @@ function stripPunctuation(value: string) {
 
 export function matchesBuild(answer: string, accepted: string[]) {
   const given = stripPunctuation(answer);
-  const targets = accepted.map(stripPunctuation);
-  const swapped = targets.flatMap((t) => {
-    const words = t.split(" ");
-    return words.length === 2 ? [`${words[1]} ${words[0]}`] : [];
-  });
-  return matchesRomanized(given, [...targets, ...swapped]);
+  return matchesRomanized(given, accepted.map(stripPunctuation));
 }
 
 export function dimensionFor(type: string): Dimension | null {

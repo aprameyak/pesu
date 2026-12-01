@@ -152,7 +152,7 @@ async function main() {
     { slug: "patterns", title: "Basic Sentence Patterns", description: "Reusable structures you can remix.", stage: 3, order: 2, published: true, status: "published" },
     { slug: "questions", title: "Questions", description: "What, where, who, why, when, how — conversationally.", stage: 4, order: 3, published: true, status: "published" },
     { slug: "food", title: "Food", description: "Meals, drinks, fruit, vegetables and the kitchen.", stage: 5, order: 4, published: true, status: "published" },
-    { slug: "home", title: "Home & Family", description: "Household conversations heritage learners hear every day.", stage: 6, order: 5, published: true, status: "published" },
+    { slug: "home", title: "Home", description: "The house, the things in it, and clothes.", stage: 6, order: 5, published: true, status: "published" },
     { slug: "daily", title: "Daily Life", description: "Going and coming, places, feelings, shopping, the body and getting around.", stage: 7, order: 6, published: true, status: "published" },
     { slug: "descriptions", title: "Descriptions", description: "Size, colors, numbers, weather, nature and animals.", stage: 8, order: 7, published: true, status: "published" },
     { slug: "time", title: "Time", description: "Days, today and tomorrow, parts of the day, time words, celebrations and stories.", stage: 9, order: 8, published: true, status: "published" },
@@ -386,7 +386,7 @@ async function main() {
     ex(4, "english_to_tamil", {
       promptEnglish: "Okay",
       correctAnswers: ["Sari"],
-      options: ["Sari", "Aama", "Nandri", "Enna"],
+      options: ["Sari", "Aama", "Nandri", "Illa"],
       conceptKeys: ["vocab:sari"],
     }),
     ex(5, "conversation_response", {
@@ -396,7 +396,7 @@ async function main() {
       promptText: "Someone greets you. What's a natural reply?",
       ttsText: "வணக்கம்",
       correctAnswers: ["Vanakkam"],
-      options: ["Vanakkam", "Theriyaathu", "Puriyala", "Enna"],
+      options: ["Vanakkam", "Nandri", "Aama", "Sari"],
       explanation: "Greeting back with Vanakkam is the natural move.",
       conceptKeys: ["vocab:vanakkam", "dialogue:first-exchange"],
     }),
@@ -404,7 +404,7 @@ async function main() {
       promptRomanized: "___ — yes in spoken Tamil",
       promptText: "Fill in the blank",
       correctAnswers: ["Aama"],
-      options: ["Aama", "Illa", "Enga", "Yaar"],
+      options: ["Aama", "Illa", "Sari", "Nandri"],
       conceptKeys: ["vocab:aama"],
     }),
     ex(7, "listening_recognition", {
@@ -465,7 +465,7 @@ async function main() {
     ex(1, "build_sentence", {
       promptEnglish: "Please",
       promptText: "Build the phrase",
-      tokens: ["Thayavu", "seithu", "Nandri", "Sari"],
+      tokens: ["thayavu", "seithu", "nandri", "sari"],
       correctAnswers: ["Thayavu seithu"],
       conceptKeys: ["vocab:thayavu"],
     }),
@@ -489,7 +489,7 @@ async function main() {
       promptEnglish: "Someone helps you carry your bags.",
       promptText: "What do you say to them?",
       correctAnswers: ["Nandri"],
-      options: ["Nandri", "Theriyaathu", "Puriyala", "Yaar"],
+      options: ["Nandri", "Vanakkam", "Sari", "Aama"],
       explanation: "Nandri means thank you.",
       conceptKeys: ["vocab:nandri"],
     }),
@@ -684,7 +684,7 @@ async function main() {
     ex(6, "build_sentence", {
       promptEnglish: "Yes, I understand",
       promptText: "Build the reply",
-      tokens: ["puriyuthu", "Aama"],
+      tokens: ["puriyuthu", "aama"],
       correctAnswers: ["Aama puriyuthu"],
       conceptKeys: ["vocab:puriyuthu", "vocab:aama"],
     }),
