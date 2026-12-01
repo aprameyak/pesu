@@ -22,6 +22,28 @@ declare module "next-auth" {
 }
 
 const ROLE_SYNC_MS = 60_000;
+const CACHE_MAX = 5000;
+
+type Synced = { onboardingDone: boolean; role: string } | null;
+const syncedUsers = new Map<string, { at: number; user: Synced }>();
+
+async function syncedUser(id: string, fresh: boolean): Promise<Synced> {
+  const now = Date.now();
+  const hit = syncedUsers.get(id);
+  if (!fresh && hit && now - hit.at < ROLE_SYNC_MS) return hit.user;
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { onboardingDone: true, role: true },
+  });
+  if (syncedUsers.size >= CACHE_MAX) {
+    for (const [key, entry] of syncedUsers) {
+      if (now - entry.at >= ROLE_SYNC_MS) syncedUsers.delete(key);
+    }
+    if (syncedUsers.size >= CACHE_MAX) syncedUsers.clear();
+  }
+  syncedUsers.set(id, { at: now, user });
+  return user;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -109,17 +131,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
       }
 
-      const stale = Date.now() - Number(token.syncedAt || 0) > ROLE_SYNC_MS;
-      if (token.id && (!token.onboardingDone || stale)) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { onboardingDone: true, role: true },
-        });
-        if (dbUser) {
-          token.onboardingDone = dbUser.onboardingDone;
-          token.role = dbUser.role;
-          token.syncedAt = Date.now();
-        }
+      if (token.id) {
+        const dbUser = await syncedUser(token.id as string, !token.onboardingDone);
+        if (!dbUser) return null;
+        token.onboardingDone = dbUser.onboardingDone;
+        token.role = dbUser.role;
       }
       return token;
     },
