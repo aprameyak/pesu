@@ -253,7 +253,12 @@ export async function seedContent(courseId: string) {
 
       for (const ph of def.phrases) {
         const found = await prisma.sentence.findFirst({
-          where: { romanizedTamil: ph.romanized },
+          where: {
+            OR: [
+              { romanizedTamil: ph.romanized },
+              { tamilScript: ph.tamil, english: ph.english },
+            ],
+          },
         });
         const data = {
           romanizedTamil: ph.romanized,

@@ -25,6 +25,11 @@ const GROUPS = [
   ["Child", "Son", "Daughter", "Kuzhanthai", "Magan", "Magal"],
   ["Money", "Rupee", "Kaasu", "Roopaai"],
   ["Woman / female", "Girl", "Penn", "Ponnu"],
+  ["Buy", "Take", "Vaangu", "Edu"],
+  ["Sleep", "Sleepiness", "Thoongu", "Thookkam"],
+  ["Road", "Way", "Saalai", "Vazhi"],
+  ["Hometown", "Village", "City", "Oor", "Kiraamam", "Nagaram"],
+  ["Time", "Hour", "Neram", "Mani"],
 ].map((group) => group.map(clean));
 
 const FAMILIES = [

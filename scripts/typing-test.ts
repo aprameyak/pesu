@@ -1,23 +1,18 @@
 import assert from "node:assert/strict";
 import { UNIT_CONTENT } from "../prisma/content";
+import { survivalVocab } from "../prisma/survival";
 import { sameMeaning } from "../src/lib/near-meanings";
 import { gradeTyped, type TypedItem } from "../src/lib/practice-grading";
 import { expandCommonVariants, softNormalize } from "../src/lib/romanization";
 
-const survival: TypedItem[] = [
-  { romanized: "Vanakkam", english: "Hello / greetings" },
-  { romanized: "Aama", english: "Yes", alternates: ["Aam"] },
-  { romanized: "Illa", english: "No / not", alternates: ["Illai"] },
-  { romanized: "Nandri", english: "Thank you" },
-  { romanized: "Sari", english: "Okay / alright" },
-  { romanized: "Enna", english: "What" },
-  { romanized: "Yaar", english: "Who" },
-  { romanized: "Enga", english: "Where", alternates: ["Enge"] },
-  { romanized: "Theriyaathu", english: "I don't know" },
-  { romanized: "Puriyuthu", english: "I understand" },
-  { romanized: "Puriyala", english: "I don't understand" },
-  { romanized: "Thayavu seithu", english: "Please" },
-];
+const survival: TypedItem[] = survivalVocab.map((v) => ({
+  romanized: v.romanized,
+  english: v.english,
+  alternates: [
+    ...("formal" in v ? [v.formal] : []),
+    ...("variants" in v ? [...v.variants] : []),
+  ],
+}));
 
 const items: TypedItem[] = [...survival];
 const seen = new Set(items.map((i) => softNormalize(i.romanized)));
@@ -89,7 +84,38 @@ for (const [spelling, list] of index) {
   }
 }
 
+const named = (notes: string) => {
+  const found: string[] = [];
+  for (const match of notes.matchAll(/Formal:\s*([A-Za-z]+)/g)) found.push(match[1]);
+  for (const match of notes.matchAll(/Often said(?: as)? ([a-z]+(?: [a-z]+)?)(?= in speech|:|\.|,|$)/g)) found.push(match[1]);
+  return found;
+};
+const noted: { romanized: string; english: string; notes: string }[] = [
+  ...survivalVocab.map((v) => ({
+    romanized: v.romanized,
+    english: v.english,
+    notes: "notes" in v ? v.notes : "",
+  })),
+  ...UNIT_CONTENT.flatMap((u) =>
+    u.lessons.flatMap((l) =>
+      l.words.map((w) => ({ romanized: w.romanized, english: w.english, notes: w.notes ?? "" }))
+    )
+  ),
+];
+let notedForms = 0;
+for (const entry of noted) {
+  const item = items.find((i) => softNormalize(i.romanized) === softNormalize(entry.romanized));
+  assert.ok(item, `${entry.romanized} is missing from the typing items`);
+  for (const form of named(entry.notes)) {
+    notedForms++;
+    assert.ok(
+      gradeTyped(form, item, items),
+      `${form} is named in the note for ${entry.romanized} but is not accepted`
+    );
+  }
+}
+
 console.log(
-  `typing ok: ${items.length} items, ${exactRejected} exact collisions rejected, ${ambiguous} ambiguous variant spellings rejected`
+  `typing ok: ${items.length} items, ${notedForms} note forms accepted, ${exactRejected} exact collisions rejected, ${ambiguous} ambiguous variant spellings rejected`
 );
 if (process.env.TYPING_VERBOSE) console.log(lostVariants.join("\n"));

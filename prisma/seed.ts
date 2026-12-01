@@ -1,4 +1,5 @@
 import { isLocalDatabase } from "./seed-guard";
+import { survivalVocab } from "./survival";
 import { hash } from "bcryptjs";
 import { prisma } from "../src/lib/db";
 import { seedContent } from "./seed-content";
@@ -177,20 +178,12 @@ async function main() {
   }
   const survival = units[0];
 
-  const vocabData = [
-    { key: "vocab:vanakkam", romanized: "Vanakkam", tamil: "வணக்கம்", english: "Hello / greetings", pos: "phrase", category: "greetings" },
-    { key: "vocab:aama", romanized: "Aama", tamil: "ஆமா", english: "Yes", pos: "particle", category: "basics", formal: "Aam", formalScript: "ஆம்", notes: "Spoken yes" },
-    { key: "vocab:illa", romanized: "Illa", tamil: "இல்ல", english: "No / not", pos: "particle", category: "basics", formal: "Illai", formalScript: "இல்லை" },
-    { key: "vocab:nandri", romanized: "Nandri", tamil: "நன்றி", english: "Thank you", pos: "phrase", category: "politeness" },
-    { key: "vocab:sari", romanized: "Sari", tamil: "சரி", english: "Okay / alright", pos: "particle", category: "basics" },
-    { key: "vocab:enna", romanized: "Enna", tamil: "என்ன", english: "What", pos: "question", category: "questions" },
-    { key: "vocab:yaar", romanized: "Yaar", tamil: "யார்", english: "Who", pos: "question", category: "questions", notes: "Often said yaaru in speech." },
-    { key: "vocab:enga", romanized: "Enga", tamil: "எங்க", english: "Where", pos: "question", category: "questions", formal: "Enge", formalScript: "எங்கே" },
-    { key: "vocab:theriyathu", romanized: "Theriyaathu", tamil: "தெரியாது", english: "I don't know", pos: "phrase", category: "survival" },
-    { key: "vocab:puriyuthu", romanized: "Puriyuthu", tamil: "புரியுது", english: "I understand", pos: "phrase", category: "survival", notes: "Spoken. Formal: purikirathu" },
-    { key: "vocab:puriyala", romanized: "Puriyala", tamil: "புரியல", english: "I don't understand", pos: "phrase", category: "survival" },
-    { key: "vocab:thayavu", romanized: "Thayavu seithu", tamil: "தயவு செய்து", english: "Please", pos: "phrase", category: "politeness", notes: "Formal and a little bookish. In everyday speech people add -unga to the verb." },
-  ] as const;
+  const vocabData = survivalVocab;
+
+  const variantsOf = (v: { romanized: string }) => [
+    v.romanized.toLowerCase(),
+    ...(("variants" in v ? (v as { variants?: string[] }).variants : undefined) ?? []),
+  ];
 
   for (const v of vocabData) {
     const concept = await ensureConcept(v.key, "vocabulary", v.romanized, v.english);
@@ -210,13 +203,16 @@ async function main() {
         status: "published",
         difficulty: 1,
         tags: JSON.stringify([v.category, "unit1"]),
-        commonVariants: JSON.stringify([v.romanized.toLowerCase()]),
+        commonVariants: JSON.stringify(variantsOf(v)),
         lessonIntroduced: "survival-greetings",
       },
       update: {
         romanized: v.romanized,
         tamilScript: v.tamil,
         english: v.english,
+        formalEquivalent: "formal" in v ? (v as { formal?: string }).formal : null,
+        formalScript: "formalScript" in v ? (v as { formalScript?: string }).formalScript : null,
+        commonVariants: JSON.stringify(variantsOf(v)),
         notes: "notes" in v ? (v as { notes?: string }).notes : null,
         status: "published",
       },
@@ -275,7 +271,7 @@ async function main() {
       ttsText: "வணக்கம்",
       promptText: "What does this mean?",
       correctAnswers: ["Hello", "Hello / greetings", "Hi", "Greetings"],
-      options: ["Hello", "Thank you", "Goodbye", "Sorry"],
+      options: ["Hello", "Thank you"],
       conceptKeys: ["vocab:vanakkam"],
     }),
     ex(2, "english_to_tamil", {
@@ -316,7 +312,7 @@ async function main() {
       ttsText: "நன்றி",
       promptText: "What does the speaker mean?",
       correctAnswers: ["Thank you"],
-      options: ["Thank you", "Hello", "Goodbye", "Sorry"],
+      options: ["Thank you", "Hello"],
       conceptKeys: ["vocab:nandri"],
     }),
   ];
