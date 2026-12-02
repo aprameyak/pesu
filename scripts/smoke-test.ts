@@ -127,10 +127,53 @@ async function authenticated() {
     const end = await visit(demo.jar, path);
     assert.equal(end.status, 200, `${path} gave ${end.status} for the demo account`);
     assert.notEqual(end.path, "/login", `${path} sent the demo account to /login`);
+    const expected = path === "/dashboard" ? "/onboarding" : path;
+    assert.equal(end.path, expected, `${path} ended at ${end.path} for the demo account`);
   }
   const blocked = await visit(demo.jar, "/admin");
   assert.notEqual(blocked.path, "/admin", "a learner reached /admin");
   console.log(`demo account: ${learnerPages.length} pages 200, /admin refused`);
+
+  const learner = await makeUser("learner");
+  const lessons = await prisma.lesson.findMany({
+    where: { published: true },
+    orderBy: [{ unit: { order: "asc" } }, { order: "asc" }],
+    take: 3,
+    include: { exercises: { select: { id: true } } },
+  });
+  for (const [i, lesson] of lessons.entries()) {
+    await prisma.userLessonProgress.create({
+      data: {
+        userId: learner.user.id,
+        lessonId: lesson.id,
+        status: i < 2 ? "completed" : "in_progress",
+        startedAt: new Date(Date.now() - 60_000),
+        completedAt: i < 2 ? new Date() : null,
+        score: 1,
+        accuracy: 1,
+        xpEarned: i < 2 ? 20 : 0,
+      },
+    });
+    await prisma.exerciseAttempt.createMany({
+      data: lesson.exercises.map((e, n) => ({
+        userId: learner.user.id,
+        exerciseId: e.id,
+        correct: n % 5 !== 0,
+        userAnswer: "x",
+      })),
+    });
+  }
+  const learned = await signIn(learner.email, learner.password);
+  assert.ok(learned.signedIn, "learner account could not sign in");
+  for (const path of learnerPages) {
+    const end = await visit(learned.jar, path);
+    assert.equal(end.status, 200, `${path} gave ${end.status} for a learner with progress`);
+    assert.equal(end.path, path, `${path} ended at ${end.path} for a learner with progress`);
+  }
+  const lessonPage = await visit(learned.jar, `/lesson/${lessons[2].id}`);
+  assert.equal(lessonPage.status, 200);
+  assert.equal(lessonPage.path, `/lesson/${lessons[2].id}`, "an in-progress lesson did not open");
+  console.log(`learner with progress: ${learnerPages.length} pages and an open lesson, all 200 without redirects`);
 
   const admin = await signIn("admin@pesu.app", "pesu-admin-123");
   assert.ok(admin.signedIn, "admin account could not sign in; run npm run db:seed first");
@@ -168,6 +211,25 @@ async function parallelFailures() {
   const ok = await signIn(target.email, target.password);
   assert.ok(ok.signedIn, "the correct password was rejected after the burst");
   console.log(`30 parallel wrong passwords: ${limited} limited, ${30 - limited} evaluated in ${elapsed} ms; correct password still works`);
+  await prisma.user.deleteMany({ where: { email: target.email } });
+}
+
+async function heldSlots() {
+  const target = await makeUser("held");
+  for (let i = 0; i < 7; i++) {
+    const miss = await signIn(target.email, "not-the-password");
+    assert.ok(!miss.signedIn, "a wrong password signed in");
+  }
+  const held = Array.from({ length: 5 }, () => signIn(target.email, "still-not-the-password"));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const started = Date.now();
+  const owner = await signIn(target.email, target.password);
+  const waited = Date.now() - started;
+  assert.ok(owner.signedIn, `the owner was refused while 5 wrong attempts were held (limited: ${owner.limited})`);
+  assert.ok(waited < 9000, `the owner waited ${waited} ms`);
+  const settled = await Promise.all(held);
+  assert.ok(settled.every((r) => !r.signedIn), "a held wrong attempt signed in");
+  console.log(`owner signed in after ${waited} ms while 5 wrong attempts were held open`);
   await prisma.user.deleteMany({ where: { email: target.email } });
 }
 
@@ -291,6 +353,7 @@ async function run() {
     await authenticated();
     await guestCleanup();
     await parallelFailures();
+    await heldSlots();
 
     assert.ok(
       !/Failed to load external module|Module not found|TypeError|ReferenceError/.test(
