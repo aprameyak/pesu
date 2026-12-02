@@ -161,6 +161,8 @@ export async function seedContent(courseId: string) {
   let lessonCount = 0;
   let exerciseCount = 0;
   let dialogueCount = 0;
+  const keptSentences = new Set<string>();
+  const contentPatternKeys = new Set<string>();
 
   for (const unitContent of UNIT_CONTENT) {
     const unit = await prisma.unit.findUniqueOrThrow({
@@ -209,6 +211,7 @@ export async function seedContent(courseId: string) {
       await prisma.lessonConcept.deleteMany({ where: { lessonId: lesson.id } });
 
       const patternKey = `pattern:${unitContent.slug}-${def.slug}`;
+      contentPatternKeys.add(patternKey);
       const patternConcept = await prisma.concept.upsert({
         where: { key: patternKey },
         create: { key: patternKey, kind: "pattern", title: def.title, description: def.description },
@@ -275,8 +278,10 @@ export async function seedContent(courseId: string) {
         };
         if (found) {
           await prisma.sentence.update({ where: { id: found.id }, data });
+          keptSentences.add(found.id);
         } else {
-          await prisma.sentence.create({ data });
+          const created = await prisma.sentence.create({ data });
+          keptSentences.add(created.id);
         }
         phraseCount++;
       }
@@ -296,6 +301,16 @@ export async function seedContent(courseId: string) {
       }
     }
   }
+
+  for (const retired of RETIRED_LESSONS) contentPatternKeys.add(`pattern:${retired.unit}-${retired.slug}`);
+  await prisma.sentence.updateMany({
+    where: {
+      status: "published",
+      id: { notIn: [...keptSentences] },
+      concept: { key: { in: [...contentPatternKeys] } },
+    },
+    data: { status: "archived" },
+  });
 
   console.log(
     `Content: ${wordCount} words, ${phraseCount} phrases, ${dialogueCount} dialogues, ${lessonCount} lessons, ${exerciseCount} exercises`

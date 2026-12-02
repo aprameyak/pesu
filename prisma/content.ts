@@ -101,7 +101,7 @@ export const UNIT_CONTENT: UnitContent[] = [
       },
       {
         slug: "family-1",
-        title: "Amma and appa",
+        title: "Ammaa and appaa",
         description: "Parents, siblings and grandparents.",
         words: [
           w("amma", "Ammaa", "அம்மா", "Mother", "family", { variants: ["Amma"] }),
@@ -1005,7 +1005,7 @@ export const UNIT_CONTENT: UnitContent[] = [
           w("thingal", "Thingal", "திங்கள்", "Monday", "days", { notes: "Often said as thingal kizhamai.", variants: ["thingal kizhamai"] }),
           w("sevvaai", "Sevvaai", "செவ்வாய்", "Tuesday", "days", { notes: "Often said as sevvaai kizhamai.", variants: ["sevvaai kizhamai"] }),
           w("puthan", "Puthan", "புதன்", "Wednesday", "days", { notes: "Often said as puthan kizhamai.", variants: ["puthan kizhamai"] }),
-          w("viyaazhan", "Viyaazhan", "வியாழன்", "Thursday", "days", { notes: "Often said as viyaazhak kizhamai.", variants: ["viyaazhak kizhamai"] }),
+          w("viyaazhan", "Viyaazhan", "வியாழன்", "Thursday", "days", { notes: "Often said as viyaazhak kizhamai.", variants: ["viyaazhak kizhamai", "viyaazhan kizhamai"] }),
           w("velli", "Velli", "வெள்ளி", "Friday", "days", { notes: "Often said as velli kizhamai.", variants: ["velli kizhamai"] }),
           w("sani", "Sani", "சனி", "Saturday", "days", { notes: "Often said as sani kizhamai.", variants: ["sani kizhamai"] }),
           w("nyaayiru", "Nyaayiru", "ஞாயிறு", "Sunday", "days", { notes: "Often said as nyaayiru kizhamai.", variants: ["nyaayiru kizhamai"] }),
@@ -1224,7 +1224,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         description: "Tell the doctor how you feel.",
         words: [
           w("intha", "Intha", "இந்த", "This (before a noun)", "patterns"),
-          w("irunthu", "Irunthu", "இருந்து", "From / since", "patterns", { notes: "Often said irunthe: nethu irunthe, since yesterday.", variants: ["irunthe"] }),
+          w("irunthu", "Irunthu", "இருந்து", "From / since", "patterns", { notes: "Irunthe adds emphasis, as in nethu irunthe (since yesterday).", variants: ["irunthe"] }),
         ],
         phrases: [],
         dialogue: {
@@ -1258,7 +1258,7 @@ export const UNIT_CONTENT: UnitContent[] = [
         dialogue: {
           slug: "on-the-phone",
           title: "On the phone",
-          scenario: "A friend calls and you make a plan.",
+          scenario: "You call a friend and make a plan.",
           participants: ["Friend", "You"],
           lines: [
             { speaker: "Friend", romanized: "Hello, yaaru pesarathu?", tamil: "ஹலோ, யாரு பேசறது?", english: "Hello, who is this?", loan: true },
