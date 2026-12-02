@@ -1,13 +1,25 @@
 import { headers } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
-type Bucket = { hits: number[]; windowMs: number; limit: number; owner?: string };
+type Bucket = {
+  hits: number[];
+  windowMs: number;
+  limit: number;
+  owner?: string;
+};
 
 const store = globalThis as typeof globalThis & {
   pesuBuckets?: Map<string, Bucket>;
   pesuOwners?: Map<string, Set<string>>;
   pesuDelayed?: { count: number };
   pesuInflight?: Map<string, number>;
+  pesuWaiting?: Map<
+    string,
+    {
+      resolve: (others: number | null) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }[]
+  >;
   pesuWarned?: boolean;
 };
 const buckets = (store.pesuBuckets ??= new Map<string, Bucket>());
@@ -88,7 +100,12 @@ function claimOwnerSlot(owner: string, key: string) {
   keys.add(key);
 }
 
-export function allow(key: string, limit: number, windowMs: number, owner?: string) {
+export function allow(
+  key: string,
+  limit: number,
+  windowMs: number,
+  owner?: string,
+) {
   const now = Date.now();
   sweep(now);
   const id = key.slice(0, MAX_KEY_LENGTH);
@@ -117,16 +134,54 @@ export function record(key: string, windowMs: number) {
   }
 }
 
-export function beginAttempt(key: string, maxParallel: number) {
+type Waiter = {
+  resolve: (others: number | null) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+const waiting = (store.pesuWaiting ??= new Map<string, Waiter[]>());
+
+export function beginAttempt(
+  key: string,
+  maxParallel: number,
+  maxQueue = 20,
+  maxWaitMs = 3000,
+): Promise<number | null> {
   const id = key.slice(0, MAX_KEY_LENGTH);
   const running = inflight.get(id) ?? 0;
-  if (running >= maxParallel) return null;
-  inflight.set(id, running + 1);
-  return running;
+  if (running < maxParallel) {
+    inflight.set(id, running + 1);
+    return Promise.resolve(running);
+  }
+  const queue = waiting.get(id) ?? [];
+  if (queue.length >= maxQueue) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const waiter: Waiter = {
+      resolve,
+      timer: setTimeout(() => {
+        const list = waiting.get(id);
+        if (list) {
+          const index = list.indexOf(waiter);
+          if (index >= 0) list.splice(index, 1);
+          if (list.length === 0) waiting.delete(id);
+        }
+        resolve(null);
+      }, maxWaitMs),
+    };
+    queue.push(waiter);
+    waiting.set(id, queue);
+  });
 }
 
 export function endAttempt(key: string) {
   const id = key.slice(0, MAX_KEY_LENGTH);
+  const queue = waiting.get(id);
+  const next = queue?.shift();
+  if (queue && queue.length === 0) waiting.delete(id);
+  if (next) {
+    clearTimeout(next.timer);
+    next.resolve(Math.max(0, (inflight.get(id) ?? 1) - 1));
+    return;
+  }
   const running = (inflight.get(id) ?? 0) - 1;
   if (running <= 0) inflight.delete(id);
   else inflight.set(id, running);
@@ -226,18 +281,22 @@ function fnv1a(input: string, seed: number) {
   return hash.toString(16).padStart(8, "0");
 }
 
-export function fingerprintFromHeaders(h: { get(name: string): string | null }) {
+export function fingerprintFromHeaders(h: {
+  get(name: string): string | null;
+}) {
   const agent = h.get("user-agent");
   if (!agent) return null;
   const raw = `${agent}|${h.get("accept-language") || ""}`;
-  return [2166136261, 3339675911, 1013904223, 2654435761].map((seed) => fnv1a(raw, seed)).join("");
+  return [2166136261, 3339675911, 1013904223, 2654435761]
+    .map((seed) => fnv1a(raw, seed))
+    .join("");
 }
 
 function warnUnconfigured() {
   if (store.pesuWarned || process.env.NODE_ENV !== "production") return;
   store.pesuWarned = true;
   console.warn(
-    "No client address available for rate limits. Set TRUST_CLOUDFLARE=1 or TRUSTED_PROXY_HOPS."
+    "No client address available for rate limits. Set TRUST_CLOUDFLARE=1 or TRUSTED_PROXY_HOPS.",
   );
 }
 
@@ -255,7 +314,12 @@ export async function clientIdentity() {
   return identityFromHeaders(await headers());
 }
 
-export function whoRules(scope: string, who: string, perWho: number, noneCap: number): Rule[] {
+export function whoRules(
+  scope: string,
+  who: string,
+  perWho: number,
+  noneCap: number,
+): Rule[] {
   return who === "none"
     ? [{ key: `${scope}:none`, limit: noneCap }]
     : [{ key: `${scope}:${who}`, limit: perWho }];

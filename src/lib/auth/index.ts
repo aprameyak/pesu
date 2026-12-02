@@ -35,11 +35,19 @@ declare module "next-auth" {
 
 const LOGIN_WINDOW_MS = 10 * 60_000;
 const MAX_PARALLEL_LOGINS = 5;
-const DUMMY_HASH = "$2b$10$0Dz/T4NXcPPDuhNGPi3pHOn3tyEHOH8PgauiSfbovcEoRHhjOdmDC";
+const DUMMY_HASH =
+  "$2b$10$0Dz/T4NXcPPDuhNGPi3pHOn3tyEHOH8PgauiSfbovcEoRHhjOdmDC";
 const GUEST_WINDOW_MS = 10 * 60_000;
 
-const PLACEHOLDER_SECRETS = ["generate-a-long-random-secret", "changeme", "secret"];
-if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+const PLACEHOLDER_SECRETS = [
+  "generate-a-long-random-secret",
+  "changeme",
+  "secret",
+];
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build"
+) {
   const secret = process.env.AUTH_SECRET;
   if (!secret || PLACEHOLDER_SECRETS.includes(secret) || secret.length < 16) {
     throw new Error("AUTH_SECRET is missing or still a placeholder");
@@ -79,7 +87,9 @@ export function forgetUser(id: string) {
 }
 
 const GUEST_SWEEP_MS = 60 * 60_000;
-const guestState = globalThis as typeof globalThis & { pesuGuestSweep?: number };
+const guestState = globalThis as typeof globalThis & {
+  pesuGuestSweep?: number;
+};
 
 async function sweepGuests() {
   const now = Date.now();
@@ -94,7 +104,9 @@ async function sweepGuests() {
         { updatedAt: { lt: monthAgo } },
         {
           updatedAt: { lt: dayAgo },
-          lessonProgress: { none: { status: { in: ["in_progress", "completed"] } } },
+          lessonProgress: {
+            none: { status: { in: ["in_progress", "completed"] } },
+          },
         },
       ],
     },
@@ -136,11 +148,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             { key: `login:${who}:${email}`, limit: 8, owner: who },
             { key: `login:${who}`, limit: who === "none" ? 400 : 40 },
           ],
-          LOGIN_WINDOW_MS
+          LOGIN_WINDOW_MS,
         );
         if (!release) throw new RateLimited();
 
-        const others = beginAttempt(failureKey, MAX_PARALLEL_LOGINS);
+        const others = await beginAttempt(failureKey, MAX_PARALLEL_LOGINS);
         if (others === null) {
           release();
           throw new RateLimited();
@@ -148,7 +160,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         try {
           await slowDown(count(failureKey, LOGIN_WINDOW_MS) + others);
           const user = await prisma.user.findUnique({ where: { email } });
-          const valid = await compare(password, user?.passwordHash ?? DUMMY_HASH);
+          const valid = await compare(
+            password,
+            user?.passwordHash ?? DUMMY_HASH,
+          );
           if (!user?.passwordHash || !valid) {
             if (user) record(failureKey, LOGIN_WINDOW_MS);
             return null;
@@ -175,7 +190,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {},
       async authorize(_credentials, request) {
         const who = identityFromHeaders(request.headers);
-        const hourlyCap = Math.max(1, Number(process.env.GUEST_HOURLY_CAP) || 2000);
+        const hourlyCap = Math.max(
+          1,
+          Number(process.env.GUEST_HOURLY_CAP) || 2000,
+        );
         if (
           !reserve(whoRules("guest", who, 20, 6000), GUEST_WINDOW_MS) ||
           !allow("guest:hour", hourlyCap, 60 * 60_000)
@@ -230,7 +248,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       if (token.id) {
-        const dbUser = await syncedUser(token.id as string, !token.onboardingDone);
+        const dbUser = await syncedUser(
+          token.id as string,
+          !token.onboardingDone,
+        );
         if (!dbUser) return null;
         token.onboardingDone = dbUser.onboardingDone;
         token.role = dbUser.role;
