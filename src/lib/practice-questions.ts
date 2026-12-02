@@ -20,7 +20,11 @@ export type Question = {
 
 const OPTION_COUNT = 4;
 
-export function buildQuestion(item: PracticeItem, all: PracticeItem[], mode: PracticeMode): Question {
+export function buildQuestion(
+  item: PracticeItem,
+  all: PracticeItem[],
+  mode: PracticeMode,
+): Question {
   if (mode === "type") return { item, options: [] };
   const read = (i: PracticeItem) => (mode === "pick" ? i.english : i.romanized);
   const phrase = (i: PracticeItem) => i.group === "phrases";
@@ -28,27 +32,39 @@ export function buildQuestion(item: PracticeItem, all: PracticeItem[], mode: Pra
     ...shuffle(all.filter((c) => phrase(c) === phrase(item))),
     ...shuffle(all.filter((c) => phrase(c) !== phrase(item))),
   ];
-  const pick = (strict: boolean) => {
+  const clash = (a: PracticeItem, b: PracticeItem, level: number) =>
+    level > 0 &&
+    (nearMeaning(a.english, b.english) ||
+      (level > 1 && nearMeaning(a.romanized, b.romanized)));
+  const pick = (level: number) => {
     const taken = new Set([softNormalize(read(item))]);
-    const others: string[] = [];
+    const chosen: PracticeItem[] = [];
     for (const c of candidates) {
       if (c.english === item.english) continue;
       const key = softNormalize(read(c));
       if (taken.has(key)) continue;
-      if (strict && nearMeaning(read(c), read(item))) continue;
-      if (strict && others.some((o) => nearMeaning(read(c), o))) continue;
+      if (clash(c, item, level)) continue;
+      if (chosen.some((o) => clash(c, o, level))) continue;
       taken.add(key);
-      others.push(read(c));
-      if (others.length === OPTION_COUNT - 1) break;
+      chosen.push(c);
+      if (chosen.length === OPTION_COUNT - 1) break;
     }
-    return others;
+    return chosen.map(read);
   };
-  let others = pick(true);
-  if (others.length < OPTION_COUNT - 1) others = pick(false);
+  let others: string[] = [];
+  for (const level of [2, 1, 0]) {
+    others = pick(level);
+    if (others.length === OPTION_COUNT - 1) break;
+  }
   return { item, options: shuffle([read(item), ...others]) };
 }
 
-export function startSession(pool: PracticeItem[], all: PracticeItem[], mode: PracticeMode, length: number) {
+export function startSession(
+  pool: PracticeItem[],
+  all: PracticeItem[],
+  mode: PracticeMode,
+  length: number,
+) {
   const picked = shuffle(pool);
   const chosen = length > 0 ? picked.slice(0, length) : picked;
   return chosen
