@@ -2,7 +2,7 @@
   "name": "pesu",
   "version": "0.1.0",
   "private": true,
-  "description": "Speak conversational Tamil — Romanized first",
+  "description": "Speak conversational Tamil \u2014 Romanized first",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
@@ -22,6 +22,7 @@
     "test:typing": "tsx scripts/typing-test.ts",
     "test:practice": "tsx scripts/practice-test.ts",
     "test:smoke": "tsx scripts/smoke-test.ts",
+    "test:romanization": "tsx scripts/romanization-test.ts",
     "db:reset": "tsx prisma/seed-guard.ts && prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },
