@@ -55,6 +55,16 @@ export function AudioButton({
     }
   }, [url, ttsText, audioAssetId]);
 
+  const phrase = ttsText?.trim();
+  const phraseSuffix = phrase ? ` for "${phrase}"` : "";
+  const ariaLabel = loading
+    ? `Loading pronunciation${phraseSuffix}`
+    : playing
+      ? `Playing pronunciation${phraseSuffix}`
+      : phrase
+        ? `Listen to pronunciation${phraseSuffix}`
+        : label;
+
   const play = async () => {
     const resolved = await ensureAudio();
     if (!resolved) return;
@@ -88,7 +98,7 @@ export function AudioButton({
       <button
         type="button"
         onClick={play}
-        aria-label={label}
+        aria-label={ariaLabel}
         disabled={loading || (!ttsText && !audioAssetId && !url)}
         className={cn(
           "inline-flex items-center justify-center rounded-full border border-mango/30 bg-mango/10 text-mango transition hover:bg-mango/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango disabled:opacity-40",
@@ -97,9 +107,9 @@ export function AudioButton({
         )}
       >
         {loading ? (
-          <Loader2 className={size === "sm" ? "h-4 w-4 animate-spin" : "h-5 w-5 animate-spin"} />
+          <Loader2 aria-hidden="true" className={size === "sm" ? "h-4 w-4 animate-spin" : "h-5 w-5 animate-spin"} />
         ) : (
-          <Volume2 className={size === "sm" ? "h-4 w-4" : "h-5 w-5"} />
+          <Volume2 aria-hidden="true" className={size === "sm" ? "h-4 w-4" : "h-5 w-5"} />
         )}
       </button>
       <button
