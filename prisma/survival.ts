@@ -11,7 +11,6 @@ export const survivalVocab = [
   { key: "vocab:puriyuthu", romanized: "Puriyuthu", tamil: "புரியுது", english: "I understand", pos: "phrase", category: "survival", formal: "Purikirathu", formalScript: "புரிகிறது", notes: "Spoken. Formal: purikirathu" },
   { key: "vocab:puriyala", romanized: "Puriyala", tamil: "புரியல", english: "I don't understand", pos: "phrase", category: "survival" },
   { key: "vocab:thayavu", romanized: "Thayavu seithu", tamil: "தயவு செய்து", english: "Please", pos: "phrase", category: "politeness", notes: "Formal and a little bookish. In everyday speech people add -unga to the verb." },
-  { key: "vocab:epdi-irukkinga", romanized: "Epdi irukkinga", tamil: "எப்டி இருக்கீங்க", english: "How are you?", pos: "question", category: "greetings", formal: "Eppadi irukkinga", formalScript: "எப்படி இருக்கிறீர்கள்", notes: "Spoken polite form." },
   { key: "vocab:nalla-irukken", romanized: "Nalla irukken", tamil: "நல்லா இருக்கேன்", english: "I'm fine", pos: "phrase", category: "greetings", formal: "Nandraga irukkiren", formalScript: "நன்றாக இருக்கிறேன்", notes: "Standard reply to 'epdi irukkinga'." },
   { key: "vocab:saptingala", romanized: "Saptingala", tamil: "சாப்டிங்களா", english: "Have you eaten?", pos: "question", category: "greetings", formal: "Sapteergala", formalScript: "சாப்பிட்டீர்களா", notes: "Common friendly greeting, like asking how someone is." },
   { key: "vocab:konjam", romanized: "Konjam", tamil: "கொஞ்சம்", english: "A little / some", pos: "particle", category: "basics" },
