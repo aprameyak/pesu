@@ -17,7 +17,7 @@ export function AudioButton({
   ttsText,
   audioUrl: initialUrl,
   audioAssetId,
-  label = "Play pronunciation",
+  label,
   className,
   size = "md",
 }: AudioButtonProps) {
@@ -29,6 +29,11 @@ export function AudioButton({
   const [speed, setSpeed] = useState<"normal" | "slow">("normal");
   const playCount = useRef(0);
   const url = fetchedUrl || initialUrl || "";
+  const ariaLabel =
+    label ??
+    (ttsText
+      ? `Listen to pronunciation for ${ttsText}`
+      : "Play pronunciation");
 
   const ensureAudio = useCallback(async () => {
     if (url) return url;
@@ -88,7 +93,7 @@ export function AudioButton({
       <button
         type="button"
         onClick={play}
-        aria-label={label}
+        aria-label={ariaLabel}
         disabled={loading || (!ttsText && !audioAssetId && !url)}
         className={cn(
           "inline-flex items-center justify-center rounded-full border border-mango/30 bg-mango/10 text-mango transition hover:bg-mango/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango disabled:opacity-40",
