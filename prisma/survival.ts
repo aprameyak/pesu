@@ -14,4 +14,9 @@ export const survivalVocab = [
   { key: "vocab:nalla-irukken", romanized: "Nalla irukken", tamil: "நல்லா இருக்கேன்", english: "I'm fine", pos: "phrase", category: "greetings", formal: "Nandraga irukkiren", formalScript: "நன்றாக இருக்கிறேன்", notes: "Standard reply to 'epdi irukkinga'." },
   { key: "vocab:konjam", romanized: "Konjam", tamil: "கொஞ்சம்", english: "A little / some", pos: "particle", category: "basics" },
   { key: "vocab:inga-vaanga", romanized: "Inga vaanga", tamil: "இங்க வாங்க", english: "Come here", pos: "phrase", category: "survival", formal: "Inge vaarungal", formalScript: "இங்கே வாருங்கள்", notes: "Polite imperative; the informal form is 'inga vaa'." },
+  { key: "vocab:epdi-irukku", romanized: "Epdi irukku", tamil: "எப்படி இருக்கு", english: "How is it", pos: "phrase", category: "greetings", formal: "Eppadi irukkirathu", formalScript: "எப்படி இருக்கிறது", notes: "Informal. The polite form is epdi irukkinga." },
+  { key: "vocab:eppo", romanized: "Eppo", tamil: "எப்போ", english: "When", pos: "question", category: "questions", formal: "Eppothu", formalScript: "எப்பொழுது" },
+  { key: "vocab:yen", romanized: "Yen", tamil: "ஏன்", english: "Why", pos: "question", category: "questions" },
+  { key: "vocab:poyittu-varen", romanized: "Poyittu varen", tamil: "போயிட்டு வரேன்", english: "I'll go and come back", pos: "phrase", category: "greetings", formal: "Poyittu varugiren", formalScript: "போய்விட்டு வருகிறேன்", notes: "Said when leaving, meaning you will return." },
+  { key: "vocab:romba-nandri", romanized: "Romba nandri", tamil: "ரொம்ப நன்றி", english: "Thank you very much", pos: "phrase", category: "politeness", notes: "Romba means very." },
 ] as const;
