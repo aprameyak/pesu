@@ -22,6 +22,10 @@ assert.equal(softNormalize("  VANAKKAM!? "), "vanakkam", "trims, lowercases, str
 assert.equal(softNormalize("Nalla' irukken"), "nalla irukken", "strips apostrophes and collapses whitespace");
 assert.equal(softNormalize("Theriyaathu"), "theriyaathu", "keeps doubled vowels (no transliteration)");
 assert.equal(softNormalize("thee"), "thee", "keeps th digraph (no transliteration)");
+assert.equal(softNormalize(""), "", "empty input stays empty");
+assert.equal(softNormalize("  Aama?  "), "aama", "trims case and a trailing question mark");
+assert.equal(softNormalize("Nalla’ irukken"), "nalla irukken", "strips a curly apostrophe");
+assert.equal(softNormalize("Enna,,, "), "enna", "strips a run of trailing punctuation");
 
 // ---- matchesRomanized ------------------------------------------------------
 
@@ -60,6 +64,11 @@ assert.equal(
   false,
   "never matches when no accepted forms are given"
 );
+assert.equal(matchesRomanized("AAMA", ["aama"]), true, "matches uppercase answers");
+assert.equal(matchesRomanized("vanakkam", ["Vanakkam"]), true, "matches a greeting across case");
+assert.equal(matchesRomanized("sari", ["SARI"]), true, "matches when the accepted form is uppercase");
+assert.equal(matchesRomanized("", ["sari"]), false, "empty answer does not match");
+assert.equal(matchesRomanized("sari   ", ["sari"]), true, "matches despite trailing spaces");
 
 // ---- expandCommonVariants --------------------------------------------------
 
