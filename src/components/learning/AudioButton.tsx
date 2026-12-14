@@ -57,7 +57,7 @@ export function AudioButton({
 
   const phrase = ttsText?.trim();
   const phraseSuffix = phrase ? ` for "${phrase}"` : "";
-  const ariaLabel = loading
+  const ariaLabel: string = loading
     ? `Loading pronunciation${phraseSuffix}`
     : playing
       ? `Playing pronunciation${phraseSuffix}`
