@@ -26,15 +26,15 @@ export function ThemePicker() {
   };
 
   return (
-    <div className="mt-3 grid grid-cols-4 gap-2">
+    <div role="group" aria-label="Theme" className="mt-3 grid grid-cols-4 gap-2">
       {THEMES.map((t) => (
         <button
           key={t.id}
           type="button"
           onClick={() => choose(t.id)}
-          aria-pressed={theme === t.id}
+          aria-pressed={theme === t.id}            aria-label={`${t.label} theme`}
           className={cn(
-            "flex flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-xs font-medium transition",
+            "flex flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango focus-visible:ring-offset-2",
             theme === t.id ? "border-mango bg-mango/10" : "border-border bg-white/70"
           )}
         >
