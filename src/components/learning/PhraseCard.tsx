@@ -70,7 +70,7 @@ export function PhraseCard({
       )}
       {(ttsText || audioUrl) && (
         <div className="mt-4">
-          <AudioButton ttsText={ttsText || tamilScript} audioUrl={audioUrl} />
+          <AudioButton key={ttsText || tamilScript} ttsText={ttsText || tamilScript} audioUrl={audioUrl} />
         </div>
       )}
     </div>

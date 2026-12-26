@@ -81,7 +81,8 @@ export function AudioButton({
     playCount.current += 1;
     try {
       await audio.play();
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setPlaying(false);
       setError("Audio could not be played.");
       return;
