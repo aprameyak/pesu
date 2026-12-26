@@ -66,6 +66,7 @@ export function AudioButton({
         : label;
 
   const play = async () => {
+    setError(null);
     const resolved = await ensureAudio();
     if (!resolved) return;
 
@@ -80,6 +81,12 @@ export function AudioButton({
     playCount.current += 1;
     try {
       await audio.play();
+    } catch {
+      setPlaying(false);
+      setError("Audio could not be played.");
+      return;
+    }
+    try {
       await fetch("/api/analytics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,9 +95,7 @@ export function AudioButton({
           payload: { ttsText, speed },
         }),
       });
-    } catch {
-      setPlaying(false);
-    }
+    } catch {}
   };
 
   return (
