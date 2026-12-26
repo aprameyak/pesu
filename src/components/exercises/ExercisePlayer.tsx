@@ -180,7 +180,7 @@ export function ExercisePlayer({ exercise, onAnswer }: Props) {
         {isListening ? (
           <div className="mb-8 flex flex-col items-center gap-3">
             <p className="font-display text-xl text-ink">Listen</p>
-            <AudioButton ttsText={exercise.ttsText || exercise.promptTamil} size="md" />
+            <AudioButton key={exercise.id} ttsText={exercise.ttsText || exercise.promptTamil} size="md" />
           </div>
         ) : exercise.type === "english_to_tamil" ? (
           <p className="mb-8 text-center font-display text-2xl font-semibold text-ink">
